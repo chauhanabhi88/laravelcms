@@ -1,0 +1,20 @@
+{
+    "name": "Core",
+    "alias": "core",
+    "description": "",
+    "keywords": [],
+    "priority": 2,
+    "providers": [
+        "Modules\\Core\\Providers\\CoreServiceProvider"
+    ],
+    "files": [
+        "composers.php",
+        "helpers.php",
+        "macros.php"
+    ],
+    "cache": false,
+    "depends": [
+        "user",
+        "attribute"
+    ]
+}

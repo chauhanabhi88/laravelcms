@@ -1,0 +1,14 @@
+{
+    "name": "Passport",
+    "alias": "passport",
+    "description": "",
+    "keywords": [],
+    "priority": 11,
+    "providers": [
+        "Modules\\Passport\\Providers\\PassportServiceProvider"
+    ],
+    "files": [],
+    "depends": [
+        "core"
+    ]
+}
