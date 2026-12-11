@@ -2,7 +2,7 @@
     "Attribute": true,
     "Banner": true,
     "Block": true,
-    "Blog": true,
+    "Blog": false,
     "Column": true,
     "Contact": true,
     "Core": true,
