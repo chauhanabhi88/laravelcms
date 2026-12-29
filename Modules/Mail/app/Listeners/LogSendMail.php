@@ -21,7 +21,7 @@ class LogSendMail
                 return;
                 exit();
             }
-            
+
             $fromEmailAddress = null;
             $fromName = null;
             $toEmail = null;
@@ -29,42 +29,45 @@ class LogSendMail
 
             $from = $message->getHeaders()->getHeaderBody('From')[0]->toString();
             if ($from) {
-                $fromEmailAddress = trim($this->getEmailString($from, "<", ">"));
+                $fromEmailAddress = trim($this->getEmailString($from, '<', '>'));
                 $fromName = trim(substr($from, 0, strpos($from, '<')));
             }
             $to = $message->getHeaders()->getHeaderBody('To')[0]->toString();
             if ($to) {
                 if (strpos($to, '<')) {
-                    $toEmail = trim($this->getEmailString($to, "<", ">"));
+                    $toEmail = trim($this->getEmailString($to, '<', '>'));
                     $toName = trim(substr($to, 0, strpos($to, '<')));
                 } else {
                     $toEmail = $to;
                 }
             }
-            
+
             $data = [
-                'from_email' => (!$fromEmailAddress) ? null : $fromEmailAddress,
-                'from_name' => !$fromName ? null : $fromName,
-                'to_email' => !$toEmail ? null : $toEmail,
-                'to_name' => !$toName ? null : $toName,
-                'cc' => !$message->getHeaders()->get('Cc') ? null : $message->getHeaders()->getHeaderBody('Cc')[0]->toString(),
-                'bcc' => !$message->getHeaders()->get('Bcc') ? null : $message->getHeaders()->getHeaderBody('Bcc')[0]->toString(),
+                'from_email' => (! $fromEmailAddress) ? null : $fromEmailAddress,
+                'from_name' => ! $fromName ? null : $fromName,
+                'to_email' => ! $toEmail ? null : $toEmail,
+                'to_name' => ! $toName ? null : $toName,
+                'cc' => ! $message->getHeaders()->get('Cc') ? null : $message->getHeaders()->getHeaderBody('Cc')[0]->toString(),
+                'bcc' => ! $message->getHeaders()->get('Bcc') ? null : $message->getHeaders()->getHeaderBody('Bcc')[0]->toString(),
                 'subject' => $message->getHeaders()->getHeaderBody('Subject'),
-                'body' => $message->getBody()->getBody(),
+                'body' => $message->getHtmlBody() ?? $message->getTextBody(),
             ];
             $mailLogRepo = app(MailLogRepository::class);
             $mailLogRepo->create($data);
         }
-        return;
+
     }
 
-    public function getEmailString($string, $start = "<", $end = ">")
+    public function getEmailString($string, $start = '<', $end = '>')
     {
-        $string = ' ' . $string;
+        $string = ' '.$string;
         $ini = strpos($string, $start);
-        if ($ini == 0) return '';
+        if ($ini == 0) {
+            return '';
+        }
         $ini += strlen($start);
         $len = strpos($string, $end, $ini) - $ini;
+
         return substr($string, $ini, $len);
     }
 }

@@ -42,7 +42,7 @@ class CustomerController extends Controller
     public function signup(Request $request)
     {
         try {
-            $emailVerification = settings('core', 'email_verification');
+            $emailVerification = settings('customer', 'email_verification');
 
             // check if email verification is ON or Off.
             $mailSend = ($emailVerification == config('customer.email_verification.no')) ? false : true;

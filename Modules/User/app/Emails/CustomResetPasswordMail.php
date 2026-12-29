@@ -2,26 +2,30 @@
 
 namespace Modules\User\Emails;
 
-use Modules\Mail\Models\MailTemplate;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
+use Modules\Mail\Support\TemplatedMail;
 
 class CustomResetPasswordMail extends ResetPassword
 {
-    public function toMail($notifiable)
+    /**
+     * Build the message from the `admin-reset-password` template.
+     */
+    public function toMail($notifiable): MailMessage
     {
-        $body = '';
         $token = $this->token;
-        $mailRepository = new MailTemplate;
-        $mailTemplate = $mailRepository->where('slug', "admin-reset-password")->first();
-        if(isset($mailTemplate) && !empty($mailTemplate)) {
-            $body = $mailTemplate->setMailParams([
-                'email'=> $notifiable->email,
-                'token' => $token,
-                'reset_url' => route('password.reset', updateUrlParams([['token' => $token, 'email' => $notifiable->email]]))
-            ])->getContent();
-            return (new MailMessage)->view('mail::body', compact('body', 'token'));
-        }
-        return (new MailMessage)->view('mail::body', compact('body', 'token'));
+        $mail = TemplatedMail::resolve('admin-reset-password', [
+            'email' => $notifiable->email,
+            'token' => $token,
+            'reset_url' => route('password.reset', updateUrlParams([['token' => $token, 'email' => $notifiable->email]])),
+        ]);
+        $template = $mail['template'];
+
+        return (new MailMessage)
+            ->from($template->getSenderEmail(), $template->getSenderName())
+            ->subject($mail['subject'])
+            ->cc(TemplatedMail::addresses((string) $template->cc))
+            ->bcc(TemplatedMail::addresses((string) $template->bcc))
+            ->view('mail::body', ['body' => $mail['body'], 'token' => $token]);
     }
 }

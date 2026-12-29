@@ -18,15 +18,18 @@ class EloquentSettingsRepository extends EloquentBaseRepository implements Setti
 
     public function setEnvironmentValues(array $values)
     {
+        // A masked secret means "unchanged", so its .env line is left alone. Reading it back with
+        // env() returns null once the config is cached, which would blank the stored password.
+        $values = array_filter($values, fn ($value) => $value !== '************');
+        if ($values === []) {
+            return true;
+        }
+
         $envFile = app()->environmentFilePath();
         $str = file_get_contents($envFile);
 
         if (count($values) > 0) {
             foreach ($values as $envKey => $envValue) {
-                if ($envValue === '************') {
-                    $envValue = env($envKey); // fetch existing value
-                }
-
                 // Prevent a single value from injecting extra KEY=VALUE lines into the .env file
                 $envValue = str_replace(["\r", "\n"], '', (string) $envValue);
 

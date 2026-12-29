@@ -274,6 +274,7 @@ return [
         'route_not_found' => 'The requested resource could not be found.',
         'method_not_allowed' => 'The :method method is not supported for this route.',
         'logged_out' => 'Your session has expired. Please log in again.',
+        'form_expired' => 'This form has expired. Please reload the page and try again.',
     ],
     'image-note' => [
         'label' => 'Note',

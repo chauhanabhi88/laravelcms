@@ -1,7 +1,7 @@
 <?php
 
-use Modules\User\Models\User;
 use Modules\Customer\Models\Customer;
+use Modules\User\Models\User;
 
 return [
 
@@ -19,7 +19,7 @@ return [
     'defaults' => [
         'guard' => env('AUTH_GUARD', 'web'),
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
-        'provider' => 'api'
+        'provider' => 'api',
     ],
 
     /*
@@ -45,6 +45,11 @@ return [
             'provider' => 'users',
         ],
 
+        'customer' => [
+            'driver' => 'session',
+            'provider' => 'customer',
+        ],
+
         'api' => [
             'driver' => 'passport',
             'provider' => 'customer',
@@ -54,8 +59,8 @@ return [
         'users' => [
             'driver' => 'passport',
             'provider' => 'users',
-            'hash' => false
-        ]
+            'hash' => false,
+        ],
     ],
 
     /*
@@ -109,7 +114,7 @@ return [
     'passwords' => [
         'users' => [
             'provider' => 'users',
-            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_resets'),
             'expire' => 60,
             'throttle' => 60,
         ],

@@ -88,7 +88,7 @@ class ResetPasswordController extends Controller
             'email' => 'required|email',
             'password' => [
                 'required',
-                'min:8',
+                'min:10',
                 'confirmed',
                 'regex:/[a-z]/',      // must contain at least one lowercase letter
                 'regex:/[A-Z]/',      // must contain at least one uppercase letter

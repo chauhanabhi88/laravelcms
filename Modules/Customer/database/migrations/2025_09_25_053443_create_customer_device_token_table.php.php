@@ -1,9 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
-use Modules\Customer\Models\CustomerDeviceToken;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 class CreateCustomerDeviceTokenTable extends Migration
 {
@@ -14,13 +13,12 @@ class CreateCustomerDeviceTokenTable extends Migration
      */
     public function up()
     {
-        $module = new CustomerDeviceToken();
-        Schema::create($module->getTable(), function (Blueprint $table) {
+        Schema::create('customer_device_token', function (Blueprint $table) {
             $table->increments('id');
-			$table->integer('customer_id')->nullable()->default(NULL)->comment('primarykeyofcustomertable.')->unsigned();
-			$table->foreign("customer_id")->references("id")->on("customer")->onDelete("cascade")->onUpdate("cascade");
-			$table->string('device_token')->nullable()->default(NULL);
-			$table->string('device_type')->nullable()->default(NULL);
+            $table->integer('customer_id')->nullable()->default(null)->comment('primarykeyofcustomertable.')->unsigned();
+            $table->foreign('customer_id')->references('id')->on('customer')->onDelete('cascade')->onUpdate('cascade');
+            $table->string('device_token')->nullable()->default(null);
+            $table->string('device_type')->nullable()->default(null);
 
             $table->timestamps();
         });
@@ -33,11 +31,10 @@ class CreateCustomerDeviceTokenTable extends Migration
      */
     public function down()
     {
-        $module = new CustomerDeviceToken();
-         Schema::table($module->getTable(), function (Blueprint $table) {
-$table->dropForeign(["customer_id"]);
-});
-        Schema::dropIfExists($module->getTable());
+        Schema::table('customer_device_token', function (Blueprint $table) {
+            $table->dropForeign(['customer_id']);
+        });
+        Schema::dropIfExists('customer_device_token');
 
     }
 }

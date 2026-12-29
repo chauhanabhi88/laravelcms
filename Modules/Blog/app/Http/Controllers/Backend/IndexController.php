@@ -4,10 +4,10 @@ namespace Modules\Blog\Http\Controllers\Backend;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Modules\Blog\Models\Blog;
-use Modules\Blog\Repositories\BlogRepository;
 use Modules\Blog\Http\Requests\CreateRequest;
 use Modules\Blog\Http\Requests\UpdateRequest;
+use Modules\Blog\Models\Blog;
+use Modules\Blog\Repositories\BlogRepository;
 use Modules\Core\Http\Controllers\BackendController;
 
 class IndexController extends BackendController
@@ -18,7 +18,7 @@ class IndexController extends BackendController
     private $blog;
 
     /**
-      * @var UserEntity
+     * @var UserEntity
      */
     private $blogEntity;
 
@@ -29,28 +29,28 @@ class IndexController extends BackendController
         $this->blog = $blogRepo;
         $this->blogEntity = $blog;
     }
+
     /**
      * Display a listing of the resource.
-      * @return Response
+     *
+     * @return Response
      */
     public function index(Request $request)
     {
-        try
-        {
-            
+        try {
+
             if (function_exists('getPerPageForModule')) {
-                $perPage = getPerPageForModule('Blog', $request->get("per_page"));
+                $perPage = getPerPageForModule('Blog', $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
             }
             $columns = $this->blog->sortColumns();
             $collection = $this->blog->pagination($request);
             $filters = $this->blog->getFilters($request);
             $statusOptions = $this->blog->getStatusOptions(true);
-            
-            return view('blog::backend.index', compact('request', 'collection', 'columns', 'filters','statusOptions'));
-        }
-        catch (\Throwable $e) {
-            return redirect()->route('admin.dashboard.index', updateUrlParams())->with("error", $e->getMessage());
+
+            return view('blog::backend.index', compact('request', 'collection', 'columns', 'filters', 'statusOptions'));
+        } catch (\Throwable $e) {
+            return redirect()->route('admin.dashboard.index', updateUrlParams())->with('error', $e->getMessage());
         }
     }
 
@@ -63,169 +63,177 @@ class IndexController extends BackendController
     {
         try {
             if (function_exists('getPerPageForModule')) {
-                $perPage = getPerPageForModule('Blog', $request->get("per_page"));
+                $perPage = getPerPageForModule('Blog', $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
             }
             $columns = $this->blog->sortColumns();
             $filters = $this->blog->getFilters($request);
             $collection = $this->blog->pagination($request);
             $statusOptions = $this->blog->getStatusOptions(true);
-            
-            $content = view('blog::backend.partials.grid', compact('request', 'collection', 'columns', 'filters','statusOptions'));
+
+            $content = view('blog::backend.partials.grid', compact('request', 'collection', 'columns', 'filters', 'statusOptions'));
+
             return response()->json([
                 'type' => 'success',
                 'content' => [
                     'element' => 'collection',
-                    'html' => $content->__toString()
+                    'html' => $content->__toString(),
                 ],
-                'message' => $request->get('message')
+                'message' => $request->get('message'),
             ]);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             return response()->json([
                 'type' => 'error',
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ]);
         }
     }
 
     /**
      * Show the form for creating a new resource.
+     *
      * @return Response
      */
     public function create()
     {
-        try
-        {
+        try {
 
-            return view('blog::backend.create' );
-        }
-        catch (\Throwable $e)
-        {
-            return redirect()->route('admin.blog.index', updateUrlParams())->with("error", $e->getMessage());
+            return view('blog::backend.create');
+        } catch (\Throwable $e) {
+            return redirect()->route('admin.blog.index', updateUrlParams())->with('error', $e->getMessage());
         }
     }
 
     /**
      * Store a newly created resource in storage.
-     * @param Request $request
+     *
+     * @param  Request  $request
      * @return Response
      */
     public function store(CreateRequest $request)
     {
-        try
-        {
+        try {
             $params = $request->all();
 
             $blog = $this->blog->create($params['blog']);
-            if(isset($params['snc']) && $params['snc']) {
-                return redirect()->route('admin.blog.edit', updateUrlParams([$blog->id]))->with("success", trans("blog::blog.messages.created_success"));
+            if (isset($params['snc']) && $params['snc']) {
+                return redirect()->route('admin.blog.edit', updateUrlParams([$blog->id]))->with('success', trans('blog::blog.messages.created_success'));
             }
-            return redirect()->route('admin.blog.index', updateUrlParams())->with("success", trans("blog::blog.messages.created_success"));
+
+            return redirect()->route('admin.blog.index', updateUrlParams())->with('success', trans('blog::blog.messages.created_success'));
         } catch (\Throwable $e) {
-            return redirect()->route('admin.blog.create', updateUrlParams())->with("error", $e->getMessage());
+            return redirect()->route('admin.blog.create', updateUrlParams())->with('error', $e->getMessage());
         }
     }
 
     /**
      * Show the form for editing the specified resource.
-     * @param int $id
+     *
+     * @param  int  $id
      * @return Response
      */
     public function edit(Request $request)
     {
         try {
             $id = $request->id;
-            if (!$id) {
-                throw new \Exception(trans("blog::blog.messages.data_invalid"));
+            if (! $id) {
+                throw new \Exception(trans('blog::blog.messages.data_invalid'));
             }
             $blog = $this->blog->find($id);
-            if(!$blog) {
-                throw new \Exception(trans("blog::blog.messages.data_invalid"));
+            if (! $blog) {
+                throw new \Exception(trans('blog::blog.messages.data_invalid'));
             }
 
-            return view('blog::backend.edit', compact('blog' ));
+            return view('blog::backend.edit', compact('blog'));
         } catch (\Throwable $e) {
-            return redirect()->route('admin.blog.index', updateUrlParams())->with("error", $e->getMessage());
+            return redirect()->route('admin.blog.index', updateUrlParams())->with('error', $e->getMessage());
         }
     }
 
     /**
      * Update the specified resource in storage.
-     * @param Request $request
-     * @param int $id
+     *
+     * @param  Request  $request
+     * @param  int  $id
      * @return Response
      */
     public function update(UpdateRequest $request)
     {
-        try
-        {
+        try {
             $id = $request->id;
-            if (!$id) {
-                throw new \Exception(trans("blog::blog.messages.data_invalid"));
+            if (! $id) {
+                throw new \Exception(trans('blog::blog.messages.data_invalid'));
             }
             $params = $request->all();
             $blog = $this->blog->find($id);
-            if(!$blog) {
-                throw new \Exception(trans("blog::blog.messages.data_invalid"));
+            if (! $blog) {
+                throw new \Exception(trans('blog::blog.messages.data_invalid'));
             }
 
             $this->blog->update($blog, $params['blog']);
-            if(isset($params['snc']) && $params['snc']) {
-                return redirect()->route('admin.blog.edit', updateUrlParams([$id]))->with("success", trans("blog::blog.messages.updated_success"));
+            if (isset($params['snc']) && $params['snc']) {
+                return redirect()->route('admin.blog.edit', updateUrlParams([$id]))->with('success', trans('blog::blog.messages.updated_success'));
             }
-            return redirect()->route('admin.blog.index', updateUrlParams())->with("success", trans("blog::blog.messages.updated_success"));
+
+            return redirect()->route('admin.blog.index', updateUrlParams())->with('success', trans('blog::blog.messages.updated_success'));
         } catch (\Throwable $e) {
-            return redirect()->route('admin.blog.edit', updateUrlParams([$id]))->with("error", $e->getMessage());
+            return redirect()->route('admin.blog.edit', updateUrlParams([$id]))->with('error', $e->getMessage());
         }
     }
 
     /**
      * Remove the specified resource from storage.
-     * @param int $id
+     *
+     * @param  int  $id
      * @return Response
      */
     public function delete(Request $request)
     {
         try {
             $id = $request->id;
-            if (!$id) {
-                throw new \Exception(trans("blog::blog.messages.data_invalid"));
+            if (! $id) {
+                throw new \Exception(trans('blog::blog.messages.data_invalid'));
             }
             $blog = $this->blog->find($id);
-            if(!$blog) {
-                throw new \Exception(trans("blog::blog.messages.data_invalid"));
+            if (! $blog) {
+                throw new \Exception(trans('blog::blog.messages.data_invalid'));
             }
 
             $this->blog->destroy($blog);
-            return redirect()->route('admin.blog.index', updateUrlParams())->with("success", trans("blog::blog.messages.deleted_success"));
+
+            return redirect()->route('admin.blog.index', updateUrlParams())->with('success', trans('blog::blog.messages.deleted_success'));
         } catch (\Throwable $e) {
-            return redirect()->route('admin.blog.index', updateUrlParams())->with("error", $e->getMessage());
+            return redirect()->route('admin.blog.index', updateUrlParams())->with('error', $e->getMessage());
         }
     }
 
     /**
      * Remove Selected / All resource from storage
      */
-    public function massDelete(Request $request){
+    public function massDelete(Request $request)
+    {
         try {
             $this->blog->destroyMultiple($request);
-            return redirect()->route('admin.blog.index', updateUrlParams())->with("success", trans("blog::blog.messages.deleted_success"));
+
+            return redirect()->route('admin.blog.index', updateUrlParams())->with('success', trans('blog::blog.messages.deleted_success'));
         } catch (\Throwable $e) {
-            return redirect()->route('admin.blog.index', updateUrlParams())->with("error", $e->getMessage());
+            return redirect()->route('admin.blog.index', updateUrlParams())->with('error', $e->getMessage());
         }
     }
 
-     public function updateStatus(Request $request){
-        if($request->get('id')){
+    public function updateStatus(Request $request)
+    {
+        if ($request->get('id')) {
             $id = $request->get('id');
             $status = $request->get('status');
             $blogRow = $this->blog->find($id);
-            $status = ($status == 1)? config('core.enabled') : config('core.disabled');
-            $params = array('status'=>$status);
+            $status = ($status == 1) ? config('core.enabled') : config('core.disabled');
+            $params = ['status' => $status];
             $this->blog->update($blogRow, $params);
         }
-        $request = new Request();
-        $request->merge(['message' => trans("core::core.messages.status_change_success")]);
+        $request = new Request;
+        $request->merge(['message' => trans('core::core.messages.status_change_success')]);
+
         return $this->filters($request);
     }
 }

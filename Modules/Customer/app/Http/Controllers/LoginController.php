@@ -1,113 +1,96 @@
 <?php
+
 namespace Modules\Customer\Http\Controllers;
 
+use Illuminate\Contracts\Auth\StatefulGuard;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Modules\Customer\Http\Requests\LoginRequest;
-use Modules\Core\Http\Controllers\FrontendController;
-use Modules\Customer\Models\Customer;
-use Modules\Customer\Emails\CustomerEmailVerifyMail;
-use Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Modules\Core\Handler\Log;
-use Modules\Customer\Repositories\CustomerRepository;
+use Modules\Core\Http\Controllers\FrontendController;
+use Modules\Customer\Emails\CustomerEmailVerifyMail;
+use Modules\Customer\Http\Requests\LoginRequest;
+use Modules\Customer\Models\Customer;
 use Modules\Customer\Repositories\CustomerLoginLogRepository;
 
 class LoginController extends FrontendController
 {
     protected $redirectTo = '';
+
     protected $maxAttempts = 5;
+
     protected $decayMinutes = 5;
+
     private $log;
 
     public function __construct(Log $log)
     {
         $this->log = $log;
-        $this->redirectTo = route(config("customer.redirect_route_after_login"), updateUrlParams(['type' => config('core.route_type')]));
+        $this->redirectTo = route(config('customer.redirect_route_after_login'), updateUrlParams(['type' => config('core.route_type')]));
     }
-    
 
     public function index()
     {
-        \Log::info("12121");
-        $bodyClassName = "header-br";
-        return view('customer::frontend.auth.login', compact("bodyClassName"));
+        $bodyClassName = 'header-br';
+
+        return view('customer::frontend.auth.login', compact('bodyClassName'));
     }
 
     public function postLogin(LoginRequest $request)
     {
         try {
-            $customer = Customer::where('email', $request->email)->first();
-            /*customer is not registred in our system */
-            // if(!$customer){
-            //    return redirect()->route('customer.login',updateUrlParams(['type' => config('core.route_type')]))->with('error', trans("customer::customer.messages.customer_notfound_account"));
-            // }
+            $identifier = (string) $request->input($this->username());
+            $throttleKey = $this->throttleKey($request);
 
-            $checkEmailInTransh = Customer::onlyTrashed()->where('email',$request->email)->get()->first();
-            /*customer is not registred in our system */
-            if(!$customer && empty($checkEmailInTransh)){
-            return redirect()->route('customer.login',updateUrlParams(['type' => config('core.route_type')]))->with('error', trans("customer::customer.messages.customer_notfound_account"));
-            }
-            /*soft deleted customer */
-            if(!$customer && !empty($checkEmailInTransh)){
-            return redirect()->route('customer.login',updateUrlParams(['type' => config('core.route_type')]))->with('error', trans("customer::customer.messages.soft_delete_email_msg"));
+            if (RateLimiter::tooManyAttempts($throttleKey, $this->maxAttempts)) {
+                return $this->backToLogin(trans('customer::customer.messages.too_many_attempts', [
+                    'minutes' => max(1, (int) ceil(RateLimiter::availableIn($throttleKey) / 60)),
+                ]));
             }
 
-            $email_verification = settings('core','email_verification');
-            $status = ($email_verification == config('customer.email_verification.no')) ? false : true;
+            $customer = Customer::where($this->username(), $identifier)->first();
 
-            /* Email Verification On and Status is Disabled */
-            if( $customer && $customer->status == config("core.disabled") && $status) {
-                Mail::send(new CustomerEmailVerifyMail($customer));
-                return redirect()->route('customer.login',updateUrlParams(['type' => config('core.route_type')]))->with('error', trans("customer::customer.messages.customer_email_verification"));
+            /* a soft-deleted customer keeps the address reserved */
+            if (! $customer && Customer::onlyTrashed()->where($this->username(), $identifier)->exists()) {
+                return $this->backToLogin(trans('customer::customer.messages.soft_delete_email_msg'));
             }
 
-            /* Email Verification Off and Status is Disabled */
-            if( $customer && $customer->status == config("core.disabled") && (!$status)) {
-                return redirect()->route('customer.login',updateUrlParams(['type' => config('core.route_type')]))->with('error', trans("customer::customer.messages.customer_disabled"));
-            }
-            
-            // If the class is using the ThrottlesLogins trait, we can automatically throttle
-            // the login attempts for this application. We'll key this by the username and
-            // the IP address of the client making these requests into this application.
-            // if (method_exists($this, 'hasTooManyLoginAttempts') &&
-            // $this->hasTooManyLoginAttempts($request)) {
-            //     $this->fireLockoutEvent($request);
-                
-            //     return $this->sendLockoutResponse($request);
-            // }
-            $credentials = $request->only($this->username(), 'password');
-            
-            if (Auth::guard('customers')->attempt($credentials)) {
-                $request->session()->regenerate();
-                
-                // $this->clearLoginAttempts($request);
-                
-                $customerLoginLogArr = array(
-                    'ip_address' => $request->ip(),
-                    'action' => \Config::get('customer.customerLoginLogArr.login.action'),
-                    'customer_id' => Auth::guard('customer')->id(),
-                );
-                app(CustomerLoginLogRepository::class)->create($customerLoginLogArr);
-                return $this->authenticated($request, Auth::guard('customer')->user())
-                ?: redirect()->intended(route(config("customer.redirect_route_after_login"), updateUrlParams(['type' => config('core.route_type')])));
-            }
-            // If the login attempt was unsuccessful we will increment the number of attempts
-            // to login and redirect the customer back to the login form. Of course, when this
-            // customer surpasses their maximum number of attempts they will get locked out.
-            // $this->incrementLoginAttempts($request);
+            /* unknown account and wrong password give the same message, so nothing is disclosed */
+            if (! $customer || ! Hash::check((string) $request->password, (string) $customer->password)) {
+                RateLimiter::hit($throttleKey, $this->decayMinutes * 60);
 
-            return redirect()->route('customer.login',updateUrlParams(['type' => config('core.route_type')]))->with('error', trans("customer::customer.messages.wrong_credentials"));
+                return $this->backToLogin(trans('customer::customer.messages.wrong_credentials'));
+            }
+
+            if ((int) $customer->status !== (int) config('core.enabled')) {
+                return $this->refuseDisabledCustomer($customer);
+            }
+
+            RateLimiter::clear($throttleKey);
+            $this->guard()->login($customer, $request->boolean('remember'));
+            $request->session()->regenerate();
+
+            app(CustomerLoginLogRepository::class)->create([
+                'ip_address' => $request->ip(),
+                'action' => config('customer.customerLoginLogArr.login.action'),
+                'customer_id' => $customer->id,
+            ]);
+
+            return $this->authenticated($request, $customer)
+                ?: redirect()->intended(route(config('customer.redirect_route_after_login'), updateUrlParams(['type' => config('core.route_type')])));
         } catch (\Throwable $e) {
-            $this->log->generateLog('error', "LoginController_postLogin: " . $e->getMessage(), ['error' => $e->getTraceAsString()], \config("customer.customer_general_front"));
-            return redirect()->route('customer.login', updateUrlParams(['type' => config('core.route_type')]))->with("error", $e->getMessage());
+            $this->log->generateLog('error', 'LoginController_postLogin: '.$e->getMessage(), ['error' => $e->getTraceAsString()], \config('customer.customer_general_front'));
+
+            return $this->backToLogin($e->getMessage());
         }
     }
 
     /**
      * The Customer has been authenticated.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  mixed  $customer
      * @return mixed
      */
@@ -118,18 +101,21 @@ class LoginController extends FrontendController
 
     public function logout(Request $request)
     {
-        Auth::guard('customer')->logout();
-        $customerLoginLogArr = array(
-            'ip_address' => $request->ip(),
-            'action' => config('customer.customerLoginLogArr.logout.action'),
-            'customer_id' => Auth::guard('customer')->id(),
-        );
-        app(CustomerLoginLogRepository::class)->create($customerLoginLogArr);
-        
+        $customerId = $this->guard()->id();
+        $this->guard()->logout();
+
+        if ($customerId) {
+            app(CustomerLoginLogRepository::class)->create([
+                'ip_address' => $request->ip(),
+                'action' => config('customer.customerLoginLogArr.logout.action'),
+                'customer_id' => $customerId,
+            ]);
+        }
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route(config("customer.redirect_route_not_logged_in"),updateUrlParams(['type' => config('core.route_type')]));
+        return redirect()->route(config('customer.redirect_route_not_logged_in'), updateUrlParams(['type' => config('core.route_type')]));
     }
 
     /**
@@ -139,16 +125,50 @@ class LoginController extends FrontendController
      */
     public function username()
     {
-        return config("customer.login_column");
+        return config('customer.login_column');
     }
 
     /**
      * Get the guard to be used during authentication.
      *
-     * @return \Illuminate\Contracts\Auth\StatefulGuard
+     * @return StatefulGuard
      */
     protected function guard()
     {
-        return Auth::guard();
+        return Auth::guard('customer');
+    }
+
+    /**
+     * An account that still has to verify its email gets the link again; any other disabled
+     * account is refused.
+     */
+    private function refuseDisabledCustomer(Customer $customer): RedirectResponse
+    {
+        $verificationOn = (int) settings('customer', 'email_verification') !== (int) config('customer.email_verification.no');
+
+        if (! $verificationOn || $customer->email_verified_at !== null) {
+            return $this->backToLogin(trans('customer::customer.messages.customer_disabled'));
+        }
+
+        try {
+            Mail::send(new CustomerEmailVerifyMail($customer));
+        } catch (\Throwable $e) {
+            $this->log->generateLog('error', 'LoginController_resendVerification: '.$e->getMessage(), ['error' => $e->getTraceAsString()], \config('customer.customer_general_front'));
+        }
+
+        return $this->backToLogin(trans('customer::customer.messages.customer_email_verification'));
+    }
+
+    private function backToLogin(string $message): RedirectResponse
+    {
+        return redirect()
+            ->route('customer.login', updateUrlParams(['type' => config('core.route_type')]))
+            ->withInput(request()->only($this->username()))
+            ->with('error', $message);
+    }
+
+    private function throttleKey(Request $request): string
+    {
+        return 'customer-login|'.strtolower((string) $request->input($this->username())).'|'.$request->ip();
     }
 }

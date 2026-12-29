@@ -16,4 +16,10 @@ Route::prefix('contact')->group(function () {
         'as' => 'contact.index',
         'uses' => 'ContactController@index',
     ]);
+
+    Route::post('/info', [
+        'as' => 'contact.store',
+        'uses' => 'ContactController@store',
+        'middleware' => 'throttle:5,1',
+    ]);
 });

@@ -23,7 +23,7 @@
                     @forelse ($collection as $schedule)
                         <tr>
                             @can('admin.schedule.mass_delete')
-                                <td>{!! normalCheckbox('selectedCategory[]','',$errors, $schedule->id, false, ['class' => "select-item", 'data-id' => $schedule->id]) !!}</td>
+                                <td>{!! normalCheckbox('selectedCategory[]','',$errors, $schedule->id, ['class' => "select-item", 'data-id' => $schedule->id, 'grid' => true]) !!}</td>
                             @endcan
                             @foreach ($columns as $column)
                                 @php 

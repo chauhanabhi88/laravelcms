@@ -49,7 +49,7 @@ $user_id =  isset($userId) && !empty($userId) ? $userId : '';
                     <div class="row-box">
                         <div class="input-field">
                             <label for="confirmpassword">{{trans('customer::customer.labels.confirm_new_password')}} </label>
-                            {!! normalInputOfType("password", "cpassword", "", $errors, null, ["class" => "form-control", 'equalTo' => '.newPassword', 'hide_label' => true]) !!}
+                            {!! normalInputOfType("password", "password_confirmation", "", $errors, null, ["class" => "form-control", 'equalTo' => '.newPassword', 'hide_label' => true]) !!}
                         </div>
                     </div>
                     {{ formEnd() }}
@@ -63,13 +63,6 @@ $user_id =  isset($userId) && !empty($userId) ? $userId : '';
 <script type="text/javascript">
     jQuery(document).ready(function() {
         jQuery("#changePassword_form").validate({
-            submitHandler: function(form) {
-                if (!beenSubmitted) {
-                    beenSubmitted = true;
-                    loaderShow();
-                    form.submit();
-                }
-            }
         });
     });
 </script>

@@ -65,7 +65,6 @@ class CoreServiceProvider extends ServiceProvider
     {
         $this->registerMiddleware($this->app['router']);
         $this->registerTranslations();
-        $this->registerConfig();
         $this->registerViews();
         $this->warnOnUnflushableCacheStore();
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
@@ -138,6 +137,11 @@ class CoreServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        // Merge Core's config before any provider boots. Route providers of
+        // Core and of modules with a lower priority (User, Role, Menu, Column)
+        // read core.admin-prefix while booting; when this ran in boot() they
+        // only got the "backend" prefix if the config happened to be cached.
+        $this->registerConfig();
         $this->app->register(AuthServiceProvider::class);
         $this->app->singleton(AssetsManagerInterFace::class, function () {
             return new AssetsManager;

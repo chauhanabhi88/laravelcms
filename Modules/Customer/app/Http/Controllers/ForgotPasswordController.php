@@ -2,8 +2,11 @@
 
 namespace Modules\Customer\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use Illuminate\Contracts\Auth\PasswordBroker;
+use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 
 class ForgotPasswordController extends Controller
@@ -56,18 +59,19 @@ class ForgotPasswordController extends Controller
 
     protected function sendResetLinkResponse(Request $request, $response)
     {
-        return back()->with("success", trans("customer::customer.messages.mail_sent_success"));
+        return back()->with('success', trans('customer::customer.messages.mail_sent_success'));
     }
 
     protected function sendResetLinkFailedResponse(Request $request, $response)
     {
-        return back()->with("success", trans("customer::customer.messages.mail_sent_error"));
+        // Same answer as for a known address, so the form never reveals who is registered.
+        return back()->with('success', trans('customer::customer.messages.mail_sent_success'));
     }
 
     /**
      * password broker for customer guard.
-     * 
-     * @return \Illuminate\Contracts\Auth\PasswordBroker
+     *
+     * @return PasswordBroker
      */
     public function broker()
     {
@@ -77,8 +81,8 @@ class ForgotPasswordController extends Controller
     /**
      * Get the guard to be used during authentication
      * after password reset.
-     * 
-     * @return \Illuminate\Contracts\Auth\StatefulGuard
+     *
+     * @return StatefulGuard
      */
     public function guard()
     {

@@ -77,5 +77,6 @@ return [
         'name_length' => 'Name must be at least 3 characters in length.',
         'email_exists' => 'Email already exists.',
         'role_not_exists' => 'Role does not exists.',
+        'master_admin_protected' => 'Only a Master Admin can change the Master Admin role or its accounts.',
     ],
 ];
