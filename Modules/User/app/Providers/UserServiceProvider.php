@@ -1,9 +1,16 @@
 <?php
+
 namespace Modules\User\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Modules\User\Http\Middleware\Backend;
 use Modules\User\Http\Middleware\GuestMiddleware;
+use Modules\User\Http\Middleware\ProtectMasterAdmin;
+use Modules\User\Models\User;
+use Modules\User\Repositories\Cache\CacheDeletedUserDecorator;
+use Modules\User\Repositories\Cache\CacheUserDecorator;
+use Modules\User\Repositories\Eloquent\EloquentDeletedUserRepository;
+use Modules\User\Repositories\Eloquent\EloquentUserRepository;
 
 class UserServiceProvider extends ServiceProvider
 {
@@ -20,6 +27,7 @@ class UserServiceProvider extends ServiceProvider
     protected $middleware = [
         'backend' => Backend::class,
         'auth.guest' => GuestMiddleware::class,
+        'protect.master' => ProtectMasterAdmin::class,
     ];
 
     /**
@@ -34,7 +42,7 @@ class UserServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->registerBindings();
-        $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
+        $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
     }
 
     /**
@@ -64,7 +72,7 @@ class UserServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../../config/config.php' => config_path('modules/user.php'),
         ], 'config');
-        
+
         $this->mergeConfigFrom(
             __DIR__.'/../../config/config.php', 'user'
         );
@@ -82,8 +90,8 @@ class UserServiceProvider extends ServiceProvider
         $sourcePath = __DIR__.'/../../resources/views';
 
         $this->publishes([
-            $sourcePath => $viewPath
-        ],'views');
+            $sourcePath => $viewPath,
+        ], 'views');
 
         $this->loadViewsFrom(array_map(function ($path) {
             return $path;
@@ -102,36 +110,36 @@ class UserServiceProvider extends ServiceProvider
         if (is_dir($langPath)) {
             $this->loadTranslationsFrom($langPath, 'user');
         } else {
-            $this->loadTranslationsFrom(__DIR__ .'/../../resources/lang', 'user');
+            $this->loadTranslationsFrom(__DIR__.'/../../resources/lang', 'user');
         }
     }
 
     private function registerBindings()
     {
-      
+
         $this->app->bind(
             "Modules\User\Repositories\DeletedUserRepository",
             function () {
-                $repository = new \Modules\User\Repositories\Eloquent\EloquentDeletedUserRepository(new \Modules\User\Models\User());
+                $repository = new EloquentDeletedUserRepository(new User);
 
-                if (! getModule("user", "cache")) {
+                if (! getModule('user', 'cache')) {
                     return $repository;
                 }
 
-                return new \Modules\User\Repositories\Cache\CacheDeletedUserDecorator($repository);
+                return new CacheDeletedUserDecorator($repository);
             }
         );
-            
-		  $this->app->bind(
+
+        $this->app->bind(
             'Modules\User\Repositories\UserRepository',
             function () {
-                $repository = new \Modules\User\Repositories\Eloquent\EloquentUserRepository(new \Modules\User\Models\User());
+                $repository = new EloquentUserRepository(new User);
 
-                if (! getModule("user", "cache")) {
+                if (! getModule('user', 'cache')) {
                     return $repository;
                 }
 
-                return new \Modules\User\Repositories\Cache\CacheUserDecorator($repository);
+                return new CacheUserDecorator($repository);
             }
         );
     }

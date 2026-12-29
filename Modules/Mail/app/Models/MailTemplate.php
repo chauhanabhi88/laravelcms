@@ -3,6 +3,7 @@
 namespace Modules\Mail\Models;
 
 use Arr;
+use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Block\Models\Block;
 
@@ -50,18 +51,38 @@ class MailTemplate extends Model
         foreach ($this->_mailParams as $key => $params) {
             if (is_object($params)) {
                 foreach ($params as $field => $object) {
-                    $content = str_replace('##'.$field.'##', ($params->$field) ? $params->$field : '-', $content);
+                    $content = str_replace('##'.$field.'##', $this->placeholderValue($params->$field), $content);
                 }
             } elseif (is_array($params)) {
                 foreach ($params as $field => $object) {
-                    $content = str_replace('##'.$field.'##', ($params[$field]) ? $params[$field] : '-', $content);
+                    $content = str_replace('##'.$field.'##', $this->placeholderValue($params[$field]), $content);
                 }
             } else {
-                $content = str_replace('##'.$key.'##', ($params) ? $params : '-', $content);
+                $content = str_replace('##'.$key.'##', $this->placeholderValue($params), $content);
             }
         }
 
         return $content;
+    }
+
+    /**
+     * Blank values show as "-"; a real 0 is kept.
+     */
+    protected function placeholderValue(mixed $value): string
+    {
+        return ($value === null || $value === false || $value === '') ? '-' : (string) $value;
+    }
+
+    /**
+     * Placeholders nobody supplied a value for show as "-" instead of the raw ##key##.
+     */
+    protected function fillMissingPlaceholders(?string $content): ?string
+    {
+        if ($content === null) {
+            return null;
+        }
+
+        return preg_replace('/##[A-Za-z0-9_]+##/', '-', $content);
     }
 
     protected function _replaceBlock()
@@ -69,7 +90,7 @@ class MailTemplate extends Model
         $string = $this->replaceMedia();
         $string = $this->_replaceDataWithVariable($string);
 
-        $string = str_replace('##base_url##', \URL::to('/'), $string);
+        $string = str_replace(['##base_url##', '##app_name##'], [\URL::to('/'), (string) config('app.name')], $string);
 
         preg_match_all("/##block::([-a-zA-Z_\x7f-\xff][-a-zA-Z0-9_\x7f-\xff]*)##/", $string, $matches);
         $block = new Block;
@@ -82,7 +103,7 @@ class MailTemplate extends Model
             $string = str_replace($var_name, $GLOBALS[$matches[1][$key]], $string);
         }
 
-        return $string;
+        return $this->fillMissingPlaceholders($string);
     }
 
     protected function replaceMedia()
@@ -99,7 +120,7 @@ class MailTemplate extends Model
 
     public function getSubject()
     {
-        return $this->_replaceDataWithVariable($this->subject);
+        return $this->fillMissingPlaceholders($this->_replaceDataWithVariable($this->subject));
     }
 
     public function getSenderEmail()
@@ -157,7 +178,7 @@ class MailTemplate extends Model
             ->from($senderEmail, $senderUserName)
             ->cc($cc)
             ->bcc($bcc)
-            ->subject($this->subject)
+            ->subject($this->getSubject() ?? (string) $this->subject)
             ->view('mail::body', compact('body'));
     }
 }

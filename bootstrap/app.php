@@ -1,14 +1,14 @@
 <?php
 
-use Illuminate\Foundation\Application;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->group('webhook', [
             SubstituteBindings::class,
         ]);
+
+        // The framework default is route('login'), which this app does not define. The
+        // AuthenticationException handler below picks the real login page per guard.
+        $middleware->redirectGuestsTo(fn () => route('backend_login', updateUrlParams()));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Callbacks run in registration order, and the first non-null return
@@ -30,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json(['message' => trans('core::core.messages.route_not_found'), 'code' => '404'], 404);
             }
 
-            return response()->view('pages::errors.404')->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+            return response()->view('pages::errors.404', [], 404)->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         });
 
         $exceptions->render(function (MethodNotAllowedHttpException $e, $request) {
@@ -48,6 +52,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (AuthenticationException $e, $request) {
             if ($request->expectsJson()) {
                 return response()->json(['error' => 'token_expired_or_invalid', 'message' => trans('core::core.messages.logged_out'), 'code' => 4011], 401)->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+            }
+
+            if (in_array('customer', $e->guards(), true)) {
+                return redirect(route('customer.login', updateUrlParams(['type' => config('core.route_type')])));
             }
 
             return redirect(route('backend_login', updateUrlParams()));

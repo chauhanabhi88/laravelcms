@@ -2,41 +2,30 @@
 
 namespace Modules\Customer\Emails;
 
-use Modules\Mail\Models\MailTemplate;
-use Illuminate\Support\Facades\Lang;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\Messages\MailMessage;
+use Modules\Mail\Support\TemplatedMail;
 
 class ResetPasswordMail extends ResetPassword
 {
-    public function toMail($notifiable)
+    /**
+     * Build the message from the `customer-reset-password` template.
+     */
+    public function toMail($notifiable): MailMessage
     {
-        $body = "";
         $token = $this->token;
-        $mailRepository = new MailTemplate;
-        $mailTemplate = $mailRepository->where('slug', "customer-reset-password")->first();
-        if(isset($mailTemplate) && !empty($mailTemplate)) {
-            $body = $mailTemplate->setMailParams([
-                'email'=> $notifiable->email,
-                'token' => $token,
-                'reset_url' => route('customer.reset', updateUrlParams(['type' => config('core.route_type'), ['token' => $token, 'email' => $notifiable->email]]))
-            ])->getContent();
-            $cc = []; $bcc = [];
-            if(isset($mailTemplate->cc) && !empty($mailTemplate->cc)) {
-                $cc = explode(',', trim($mailTemplate->cc, ","));
-            }
+        $mail = TemplatedMail::resolve('customer-reset-password', [
+            'email' => $notifiable->email,
+            'token' => $token,
+            'reset_url' => route('customer.reset', updateUrlParams(['type' => config('core.route_type'), ['token' => $token, 'email' => $notifiable->email]])),
+        ]);
+        $template = $mail['template'];
 
-            if(isset($mailTemplate->bcc) && !empty($mailTemplate->bcc)) {
-                $bcc = explode(',', trim($mailTemplate->bcc, ","));
-            }
-
-            return (new MailMessage)
-            ->cc($cc)
-            ->bcc($bcc)
-            ->view('mail::body', compact('body', 'token'));
-
-        }
         return (new MailMessage)
-            ->view('mail::body', compact('body'));
+            ->from($template->getSenderEmail(), $template->getSenderName())
+            ->subject($mail['subject'])
+            ->cc(TemplatedMail::addresses((string) $template->cc))
+            ->bcc(TemplatedMail::addresses((string) $template->bcc))
+            ->view('mail::body', ['body' => $mail['body'], 'token' => $token]);
     }
 }

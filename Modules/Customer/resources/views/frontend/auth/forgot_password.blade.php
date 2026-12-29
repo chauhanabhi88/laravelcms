@@ -20,8 +20,7 @@
 
                     <div class="input-field">
                         @php $class = ($errors->has("email")) ? " is-invalid" : ""; @endphp
-                        {!! normalInputOfType("email", '','',$errors,'', ["placeholder" => trans("customer::customer.labels.email_address"), "class" => "required $class"]); !!}
-                        {!! $errors->first("email", '<label id="email-error" class="error" for="email">:message</label>'); !!}
+                        {!! normalInputOfType("email", 'email', '', $errors, null, ["placeholder" => trans("customer::customer.labels.email_address"), "class" => "required $class", "hide_label" => true]); !!}
                     </div>
                     <div class="input-field">
                         <button type="submit" class="yellow-btn no-shadow">{{ trans("customer::customer.labels.send_mail") }}</button>
@@ -40,13 +39,6 @@
         return /^[+a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,4}$/i.test(value);
     }, '{{ trans("customer::customer.messages.invalid_email") }}');
     jQuery("#forgot_form").validate({
-        submitHandler: function(form) {
-            if (!beenSubmitted) {
-                beenSubmitted = true;
-                loaderShow();
-                form.submit();
-            }
-        }
     });
 </script>
 @endpush

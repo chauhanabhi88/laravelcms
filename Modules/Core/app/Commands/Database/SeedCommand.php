@@ -32,6 +32,17 @@ class SeedCommand extends BaseCommand
      */
     protected $description = 'Run database seeder from the specified module or from all modules.';
 
+    /**
+     * A seeder error is printed and the next module is still tried, but the command must
+     * fail so that a deploy script stops.
+     */
+    protected bool $failed = false;
+
+    public function handle()
+    {
+        return parent::handle() ?? ($this->failed ? self::FAILURE : self::SUCCESS);
+    }
+
     public function executeAction($name): void
     {
         $module = $this->getModuleModel($name);
@@ -43,11 +54,13 @@ class SeedCommand extends BaseCommand
                 $e = new ErrorException($e->getMessage(), $e->getCode(), 1, $e->getFile(), $e->getLine(), $e);
                 $this->reportException($e);
                 $this->renderException($this->getOutput(), $e);
+                $this->failed = true;
 
                 return false;
             } catch (\Exception $e) {
                 $this->reportException($e);
                 $this->renderException($this->getOutput(), $e);
+                $this->failed = true;
 
                 return false;
             }

@@ -5,61 +5,25 @@ namespace Modules\Customer\Emails;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Modules\Mail\Models\MailTemplate;
 use Modules\Customer\Models\Customer;
-
+use Modules\Mail\Support\TemplatedMail;
 
 class CustomerEmailVerifyMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /**
-     * The Customer instance.
-     *
-     * @var Customer
-     */
-    protected $customerEntity;
-
-
-    public function __construct(Customer $customerEntity)
-    {
-       $this->customerEntity = $customerEntity;
-
-    }
+    public function __construct(protected Customer $customerEntity) {}
 
     /**
-     * Build the message.
-     *
-     * @return $this
+     * Build the message from the `customer-register-verify-email` template.
      */
-    public function build()
+    public function build(): static
     {
-        try{
-                $body = '';
-                $senderEmail = settings("mail","recipient_admin_email");
-                $senderUserName = config('mail.username');
-                $customer = $this->customerEntity;
-                $mailRepository = new MailTemplate;
-                $mailTemplate = $mailRepository->where(['slug'=>'customer-register-verify-email','status'=>config("core.enabled")])->first();
+        $customer = $this->customerEntity;
 
-                if(isset($mailTemplate) && !empty($mailTemplate)){
-                    $body = $mailTemplate->setMailParams([
-                        'link' => route('customer.email.verification', updateUrlParams([encrypt_It($customer->id)])),
-                        'customer_name'=> $customer->first_name.' '.$customer->last_name,
-                    ])->getContent();
-
-
-                    $body = '<html>'.html_entity_decode($body).'</html>';
-                    return $this->to($customer->email, $customer->customer_name)
-                    ->from($senderEmail, $senderUserName)
-                    ->subject($mailTemplate->subject)
-                    ->view('mail::body', compact('body'));
-                    // return $mailTemplate->sendMail($this, $customer->email, $body);
-                }
-            return $this->view('mail::body', compact('body'));
-        }catch(\Throwable $e){
-            return $e->getMessage();
-        }
+        return TemplatedMail::apply($this, 'customer-register-verify-email', (string) $customer->email, [
+            'link' => route('customer.email.verification', updateUrlParams(['type' => config('core.route_type'), encrypt_It($customer->id)])),
+            'customer_name' => trim($customer->first_name.' '.$customer->last_name),
+        ]);
     }
 }

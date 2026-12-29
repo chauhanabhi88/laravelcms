@@ -18,7 +18,7 @@
     <link media="all" type="text/css" rel="stylesheet" href="{{ asset($css) }}">
     @endforeach
     @livewireStyles
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="icon" type="image/x-icon" href="{{ asset('modules/theme/backend/staradmin/images/favicon.ico') }}">
 </head>
 
 <body class="{{ (!empty($bodyClassName)) ? $bodyClassName : "" }}">
@@ -51,7 +51,7 @@
     <script>
         jQuery(document).ready(function() {
             jQuery.validator.addMethod("newPassword", function(value, element) {
-                var min_password_length = "{{settings('customer', 'min_password_length')}}";
+                var min_password_length = "{{ (int) settings('customer', 'min_password_length') ?: 8 }}";
                 var max_password_length = "{{!empty(settings('customer', 'max_password_length')) ? settings('customer', 'max_password_length') : 20 }}";
                 var passwordRegex = new RegExp("^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!\"@./`[\\]{|}\\\\~:;_<=>?'\(\)#+\,\$%\^&\*\-]).{" + min_password_length + "," + max_password_length + "}$", "m");
                 if (value.length) {

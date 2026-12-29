@@ -96,8 +96,11 @@
         jQuery("#columns-count").text(selected + ' / ' + total);
     }
 
-    jQuery(function () {
-        updateColumnsCount();
-    });
+    // On the first page load this runs before jQuery is loaded, on a grid refresh after it.
+    if (window.jQuery) {
+        jQuery(updateColumnsCount);
+    } else {
+        document.addEventListener('DOMContentLoaded', updateColumnsCount);
+    }
 </script>
 @endif

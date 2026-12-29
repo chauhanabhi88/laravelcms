@@ -66,6 +66,26 @@
                         {{ normalText("mail[subject]","mail::mail.labels.subject", $errors,$mail->subject,["class" => "form-control required"])}}
 
                         {{ normalTextarea("mail[body]","mail::mail.labels.body", $errors,$mail->body,["class" => "form-control required formated-textarea", "required" => "true"])}}
+                        @php
+                            $templatePlaceholders = config('mail.template_placeholders.' . $mail->slug, []);
+                            $globalPlaceholders = config('mail.global_placeholders', []);
+                        @endphp
+                        <div class="alert alert-info mt-3" id="mail-placeholders">
+                            <strong>{{ trans('mail::mail.labels.placeholders_title') }}</strong>
+                            <p class="mb-1">{{ trans('mail::mail.labels.placeholders_help') }}</p>
+                            <p class="mb-1">
+                                @forelse ($templatePlaceholders as $placeholder)
+                                    <code>##{{ $placeholder }}##</code>
+                                @empty
+                                    {{ trans('mail::mail.labels.placeholders_none') }}
+                                @endforelse
+                            </p>
+                            <p class="mb-0">{{ trans('mail::mail.labels.placeholders_global') }}:
+                                @foreach ($globalPlaceholders as $placeholder)
+                                    <code>##{{ $placeholder }}##</code>
+                                @endforeach
+                            </p>
+                        </div>
                         <div class="row">
                             <div class="col-md-6">
                                 

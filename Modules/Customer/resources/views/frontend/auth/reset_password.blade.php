@@ -22,9 +22,10 @@ $viewPassword = !empty(settings('core', 'view_password')) ? settings('core', 'vi
                     {{ formStart(null,"" ,'customer.reset.post' ,updateUrlParams(['type' => config('core.route_type')]), ['id' => 'reset_form'])}}
 
                     
-                    {{ normalHidden("email",0 , 'email' ,[])}}
+                    {{ normalHidden("email", old("email", $email), 'email')}}
                     
-                    {{ normalHidden("token",0 , 'token' ,[])}}
+                    {{ normalHidden("token", $token, 'token')}}
+                    {!! $errors->first("email", '<label class="error">:message</label>') !!}
                     <div class="input-field">
                         @php $class = ($errors->has("password")) ? " is-invalid" : ""; @endphp
                         
@@ -74,13 +75,6 @@ $viewPassword = !empty(settings('core', 'view_password')) ? settings('core', 'vi
 <script type="text/javascript">
     jQuery(document).ready(function() {
         jQuery("#reset_form").validate({
-            submitHandler: function(form) {
-                if (!beenSubmitted) {
-                    beenSubmitted = true;
-                    loaderShow();
-                    form.submit();
-                }
-            },
             errorPlacement: function(error, element) {
                 error.insertAfter(element);
                 if (element.attr("id") == "password") {

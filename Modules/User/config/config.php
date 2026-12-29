@@ -35,6 +35,8 @@ return [
         'decay_seconds' => 300,
     ],
     'master_admin_slug' => 'master_admin',
+    // The admin account of a new installation outside a developer's machine.
+    'install_admin_email' => env('INSTALL_ADMIN_EMAIL') ?: 'admin@example.com',
     'cache' => [
         'deleted_user_name' => 'DeletedUser',
         'name' => 'User',

@@ -799,7 +799,7 @@ abstract class EloquentBaseRepository implements BaseRepository
         $rowCount = 2;
         if (isset($collectionArray) && ! empty($collectionArray)) {
             foreach ($collectionArray as $data) {
-                $this->_setExportData('A', $endSell, $spreadsheet, $rowCount, $columnArray, $data);
+                $this->_setExportData('A', $endSell, $data, $spreadsheet, $rowCount, $columnArray);
                 $rowCount++;
             }
         }

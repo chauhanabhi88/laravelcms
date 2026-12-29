@@ -152,7 +152,7 @@ if (! function_exists('getFormatedDate')) {
             $timezone = $defaultTimeZone;
         }
 
-        return Carbon::parse($date)->setTimezone($timezone)->format($format);
+        return Carbon::parse($date)->setTimezone($timezone ?: config('app.timezone'))->format($format);
     }
 }
 

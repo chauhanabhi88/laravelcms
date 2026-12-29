@@ -5,52 +5,27 @@ namespace Modules\Contact\Emails;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use Modules\Mail\Models\MailTemplate;
 use Modules\Contact\Models\Contact;
+use Modules\Mail\Support\TemplatedMail;
 
 class ContactMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /**
-     * The Contact instance.
-     *
-     * @var Contact
-     */
-    protected $contactEntity;    
-
-    public function __construct(Contact $contactEntity)
-    {
-        $this->contactEntity = $contactEntity;
-    }
+    public function __construct(protected Contact $contactEntity) {}
 
     /**
-     * Build the message.
-     *
-     * @return $this
+     * Build the message from the `contact-us-inquiry` template.
      */
-    public function build()
+    public function build(): static
     {
-         try{
-                $body = '';
-                $receiverMail = settings("mail","recipient_admin_email");
-                
-                $receiverUserName = config('mail.username');
-                $contact = $this->contactEntity;
-                $mailRepository = new MailTemplate;
-                $mailTemplate = $mailRepository->where(['slug'=>'contact-us-inquiry','status'=>config("core.enabled")])->first(); 
-                if(isset($mailTemplate) && !empty($mailTemplate)){
-                   $body = $mailTemplate->setMailParams([
-                        'name' => $contact->name,
-                        'email' => $contact->email,
-                        'question' => $contact->content,
-                    ])->getContent();
-                    $body = '<html>'.html_entity_decode($body).'</html>';
-                    return $mailTemplate->sendMail($this, $receiverMail,  $body);
-                }  
-            return $this->view('mail::body', compact('body'));
-        }catch(\Throwable $e){
-            return $e->getMessage();
-        }
+        $contact = $this->contactEntity;
+
+        return TemplatedMail::apply($this, 'contact-us-inquiry', (string) settings('mail', 'recipient_admin_email'), [
+            'name' => $contact->name,
+            'email' => $contact->email,
+            'phone' => $contact->contact_number,
+            'question' => $contact->content,
+        ]);
     }
 }

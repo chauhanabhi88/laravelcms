@@ -46,7 +46,7 @@
                         @php
                         $i++;
                         @endphp
-                        <a data-module="{{ $module->getLowerName() }}" data-url="{{ route('admin.settings.getModuleSetting', updateUrlParams()) }}" class="nav-link module {{ ($i == 1) ?  'active':$i }}" id="{{ $module->getLowerName() }}-tab" data-toggle="pill" href="#{{ $module->getLowerName() }}-content" role="tab" aria-controls="{{ $module->getLowerName() }}" aria-selected="true">{{ $module->getName() }}</a>
+                        <a data-module="{{ $module->getLowerName() }}" data-url="{{ route('admin.settings.getModuleSetting', updateUrlParams()) }}" class="nav-link module {{ ($i == 1) ?  'active':$i }}" id="{{ $module->getLowerName() }}-tab" data-toggle="pill" href="#{{ $module->getLowerName() }}-content" role="tab" aria-controls="{{ $module->getLowerName() }}" aria-selected="true">{{ trans()->has($module->getLowerName().'::settings.tab') ? trans($module->getLowerName().'::settings.tab') : $module->getName() }}</a>
                         @endif
                         @endforeach
                     </div>
@@ -66,7 +66,7 @@
                                         $first_module = $module->getLowerName();
                                         }
                                         $i++;
-                                        $elements = require_once($path.'/config/settings.php');
+                                        $elements = require($path.'/config/settings.php');
                                         
                                         $setting = $settings->getModuleSettings($module->getLowerName());
                                         $settingData = [];

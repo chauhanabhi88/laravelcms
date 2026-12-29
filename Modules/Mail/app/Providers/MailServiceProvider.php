@@ -3,7 +3,12 @@
 namespace Modules\Mail\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Modules\Mail\Sidebar\MenuSidebar;
+use Modules\Mail\Models\MailLog;
+use Modules\Mail\Models\MailTemplate;
+use Modules\Mail\Repositories\Cache\CacheMailDecorator;
+use Modules\Mail\Repositories\Cache\CacheMailLogDecorator;
+use Modules\Mail\Repositories\Eloquent\EloquentMailLogRepository;
+use Modules\Mail\Repositories\Eloquent\EloquentMailRepository;
 
 class MailServiceProvider extends ServiceProvider
 {
@@ -25,33 +30,34 @@ class MailServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->registerBindings();
-        $this->loadMigrationsFrom(__DIR__ . '/../../database/Migrations');
+        $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
     }
+
     private function registerBindings()
     {
         $this->app->bind(
             'Modules\Mail\Repositories\MailRepository',
             function () {
-                $repository = new \Modules\Mail\Repositories\Eloquent\EloquentMailRepository(new \Modules\Mail\Models\MailTemplate());
+                $repository = new EloquentMailRepository(new MailTemplate);
 
-                if (! getModule("mail", "cache")) {
+                if (! getModule('mail', 'cache')) {
                     return $repository;
                 }
 
-                return new \Modules\Mail\Repositories\Cache\CacheMailDecorator($repository);
+                return new CacheMailDecorator($repository);
             }
         );
 
         $this->app->bind(
             'Modules\Mail\Repositories\MailLogRepository',
             function () {
-                $repository = new \Modules\Mail\Repositories\Eloquent\EloquentMailLogRepository(new \Modules\Mail\Models\MailLog());
+                $repository = new EloquentMailLogRepository(new MailLog);
 
-                if (! getModule("mail", "cache")) {
+                if (! getModule('mail', 'cache')) {
                     return $repository;
                 }
 
-                return new \Modules\Mail\Repositories\Cache\CacheMailLogDecorator($repository);
+                return new CacheMailLogDecorator($repository);
             }
         );
     }
@@ -94,8 +100,8 @@ class MailServiceProvider extends ServiceProvider
         $sourcePath = __DIR__.'/../../resources/views';
 
         $this->publishes([
-            $sourcePath => $viewPath
-        ],'views');
+            $sourcePath => $viewPath,
+        ], 'views');
 
         $this->loadViewsFrom(array_map(function ($path) {
             return $path;
@@ -114,7 +120,7 @@ class MailServiceProvider extends ServiceProvider
         if (is_dir($langPath)) {
             $this->loadTranslationsFrom($langPath, 'mail');
         } else {
-            $this->loadTranslationsFrom(__DIR__ .'/../../resources/lang', 'mail');
+            $this->loadTranslationsFrom(__DIR__.'/../../resources/lang', 'mail');
         }
     }
 

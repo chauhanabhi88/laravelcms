@@ -1164,6 +1164,10 @@ class InsertDataToColumnsTable extends Migration
         $menu = new Menu;
         foreach ($columnsData as $key => $data) {
             $menuId = $menu->where('link', $data['menu'])->value('id');
+            // A new database has no sidebar rows yet: BaseColumnSeeder adds the columns after them.
+            if (! $menuId) {
+                continue;
+            }
             $data = array_map(function ($item) use ($menuId) {
                 return ['menu_id' => $menuId] + $item;
             }, $data['columns']);
