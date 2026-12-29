@@ -1,0 +1,22 @@
+{
+    "name": "abhishek/cmspanel",
+    "description": "",
+    "authors": [
+        {
+            "name": "Abhishek Chauhan",
+            "email": "abhishek@server.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\CmsPanel\\": "app/"
+        }
+    }
+}
