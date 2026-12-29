@@ -41,7 +41,7 @@
                                     @endphp
                                     <td>{{ wordWrapper($value) ?? "-" }}</td>
                                 @elseif(in_array($columnCode,['created_at','execute_date','finished_date']))
-                                    <td>{{ getFormatedDate($schedule[$columnCode], getGridDateFormat()) }}</td>
+                                    <td>{{ $schedule[$columnCode] ? getFormatedDate($schedule[$columnCode], getGridDateFormat()) : '-' }}</td>
                                 @else
                                     <td>{{$value}}</td>
                                 @endif

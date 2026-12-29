@@ -34,7 +34,7 @@
                             @endif
                             <td>{{ (isset($statusOptions[$schedule->status]) && $statusOptions[$schedule->status]) ? $statusOptions[$schedule->status] : "-" }}</td>
                             <td>{{ getFormatedDate($schedule->execute_date, getGridDateFormat()) }}</td>
-                            <td>{{ getFormatedDate($schedule->finished_date, getGridDateFormat()) }}</td>
+                            <td>{{ $schedule->finished_date ? getFormatedDate($schedule->finished_date, getGridDateFormat()) : '-' }}</td>
                             <td>{{ getFormatedDate($schedule->created_at, getGridDateFormat()) }}</td>
                             <td>
                                 @can('admin.cron_schedule.delete')

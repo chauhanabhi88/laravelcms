@@ -28,7 +28,7 @@
 
 @section('content')
 
-{{ formStart(null,"put" ,'admin.attribute.update',updateUrlParams([$cron->id]), ['id' => 'main_form'])}}
+{{ formStart(null,"put" ,'admin.cron.update',updateUrlParams([$cron->id]), ['id' => 'main_form'])}}
 
 {{ normalHidden("snc",0 , 'snc' ,['class' => 'snc'])}}
 <div class="row">
