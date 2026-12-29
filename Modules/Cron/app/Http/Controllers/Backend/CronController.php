@@ -246,6 +246,9 @@ class CronController extends BackendController
             }
             $params = $request->all();
             $cron = $this->cron->find($id);
+            if (! $cron) {
+                throw new \Exception(trans('cron::cron.messages.data_invalid'));
+            }
             if ($cron->description !== $params['cron']['description']) {
                 $commandArr = explode(':', $cron->command, 2);
                 $module = Str::studly($commandArr[0]);
@@ -258,9 +261,6 @@ class CronController extends BackendController
                     $filecontent = str_replace($cron->description, $data, $filecontent);
                     file_put_contents($filePath, $filecontent);
                 }
-            }
-            if (! $cron) {
-                throw new \Exception(trans('cron::cron.messages.data_invalid'));
             }
             $params['cron']['status'] = (isset($params['cron']['status'])) ? config('core.enabled') : config('core.disabled');
             $this->cron->update($cron, $params['cron']);
