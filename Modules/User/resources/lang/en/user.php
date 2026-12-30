@@ -61,7 +61,7 @@ return [
         'updated_success' => 'Admin updated successfully.',
         'deleted_success' => 'Admin deleted successfully.',
         'profile_updated_success' => 'Profile Successfully updated',
-        'reset_link_sent_success' => 'Password Reset link sent to your mail successfully',
+        'reset_link_sent_success' => 'If this email address belongs to an admin account, a password reset link has been sent to it.',
         'reset_link_sent_error' => 'Entered email id is not registered.',
         'password_reset_success' => 'Password successfully reset',
         'required' => 'This field is required.',

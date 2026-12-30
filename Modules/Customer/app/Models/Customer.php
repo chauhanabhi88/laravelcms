@@ -2,18 +2,17 @@
 
 namespace Modules\Customer\Models;
 
-use Laravel\Passport\HasApiTokens;
-use Illuminate\Notifications\Notifiable;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Modules\Role\Models\Role;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Passport\HasApiTokens;
 use Modules\Customer\Emails\ResetPasswordMail;
 
 class Customer extends Authenticatable
 {
-    use HasApiTokens, SoftDeletes, Notifiable;
-    
+    use HasApiTokens, Notifiable, SoftDeletes;
+
     protected $table = 'customer';
 
     protected $guard = 'customer';
@@ -32,7 +31,7 @@ class Customer extends Authenticatable
         'email_verified_at',
         'contact_number',
         'is_new',
-        'status'
+        'status',
     ];
 
     /**
@@ -53,16 +52,44 @@ class Customer extends Authenticatable
         'email_verified_at' => 'datetime',
     ];
 
+    /**
+     * Whether this is the customer's password. Accounts made by the old API sign-up stored
+     * bcrypt(sha256(md5(password))); a match on that form is upgraded to a plain bcrypt hash, so
+     * every account ends up hashed the same way as the web sign-up.
+     */
+    public function passwordMatches(string $password): bool
+    {
+        if (Hash::check($password, (string) $this->password)) {
+            return true;
+        }
+
+        if (! Hash::check(encryptPassword($password), (string) $this->password)) {
+            return false;
+        }
+
+        $this->forceFill(['password' => Hash::make($password)])->saveQuietly();
+
+        return true;
+    }
+
+    /**
+     * Passport's password grant checks the password through here, so it accepts the same passwords.
+     */
+    public function validateForPassportPasswordGrant(string $password): bool
+    {
+        return $this->passwordMatches($password);
+    }
+
     public function sendPasswordResetNotification($token)
     {
         $this->notify(new ResetPasswordMail($token));
     }
 
-    //Please Don't remove below Line
-	//AppendFunctionHere
+    // Please Don't remove below Line
+    // AppendFunctionHere
 
     public function address()
     {
-         return $this->hasMany('Modules\Customer\Models\CustomerAddress', 'customer_id');
+        return $this->hasMany('Modules\Customer\Models\CustomerAddress', 'customer_id');
     }
 }

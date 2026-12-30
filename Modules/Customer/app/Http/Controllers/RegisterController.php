@@ -67,7 +67,7 @@ class RegisterController extends FrontendController
         } catch (\Throwable $e) {
             $this->log->generateLog('error', 'RegisterController_emailVerification: '.$e->getMessage(), ['error' => $e->getTraceAsString()], \config('customer.customer_general_front'));
 
-            return $this->toLogin('error', $e->getMessage());
+            return $this->toLogin('error', userFacingErrorMessage($e));
         }
     }
 
@@ -104,7 +104,7 @@ class RegisterController extends FrontendController
         } catch (\Throwable $e) {
             $this->log->generateLog('error', 'RegisterController_postRegister: '.$e->getMessage(), ['error' => $e->getTraceAsString()], \config('customer.customer_general_front'));
 
-            return redirect()->route('customer.signup', updateUrlParams(['type' => config('core.route_type')]))->with('error', $e->getMessage());
+            return redirect()->route('customer.signup', updateUrlParams(['type' => config('core.route_type')]))->with('error', userFacingErrorMessage($e));
         }
     }
 

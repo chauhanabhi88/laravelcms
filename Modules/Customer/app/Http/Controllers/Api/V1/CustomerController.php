@@ -48,13 +48,17 @@ class CustomerController extends Controller
             $signupType = ($emailVerification == config('customer.email_verification.no')) ? config('customer.signup_type.auto_active.code') : config('customer.signup_type.email_verification.code');
             $status = ($emailVerification == config('customer.email_verification.no')) ? config('customer.enabled_status') : config('customer.disabled_status');
             $data = $request->all();
+            $minPasswordLength = (int) settings('customer', 'min_password_length') ?: 8;
+            $maxPasswordLength = (int) settings('customer', 'max_password_length') ?: 64;
 
             // validation of data start
+            // The same password rule as the web sign-up (RegisterRequest).
             $rules = [
                 'email' => 'required|email|unique:customer',
                 'password' => [
                     'required',
-                    Password::min(5)
+                    'max:'.$maxPasswordLength,
+                    Password::min($minPasswordLength)
                         ->mixedCase()
                         ->numbers()
                         ->symbols(),
@@ -65,8 +69,10 @@ class CustomerController extends Controller
             ];
             $validator = Validator::make($data, $rules, [
                 'required' => trans('customer::customer_api.messages.required'),
-                'min' => trans('customer::customer_api.messages.password_length'),
-                'name.min' => trans('customer::customer_api.messages.name_length'),
+                'password.min' => trans('customer::customer_api.messages.password_length', ['min' => $minPasswordLength, 'max' => $maxPasswordLength]),
+                'password.max' => trans('customer::customer_api.messages.password_length', ['min' => $minPasswordLength, 'max' => $maxPasswordLength]),
+                'first_name.min' => trans('customer::customer_api.messages.name_length'),
+                'last_name.min' => trans('customer::customer_api.messages.name_length'),
                 'email.unique' => trans('customer::customer_api.messages.email_exists'),
                 'email.email' => trans('customer::customer_api.messages.invalid_email'),
                 'password.mixedCase' => trans('customer::customer_api.messages.password_regex'),
@@ -96,7 +102,7 @@ class CustomerController extends Controller
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
                 'email' => $data['email'],
-                'password' => Hash::make(encryptPassword($data['password'])),
+                'password' => Hash::make($data['password']),
                 'status' => $data['status'],
                 'profile_picture' => $data['profile_picture'] ?? null,
             ];
@@ -136,7 +142,7 @@ class CustomerController extends Controller
             try {
                 return $this->manageMultiDeviceLogin($request);
             } catch (\Throwable $th) {
-                return response()->json(['success' => false, 'message' => $th->getMessage()], 400);
+                return response()->json(['success' => false, 'message' => userFacingErrorMessage($th)], 400);
             }
         } catch (\Throwable $th) {
             Log::error($th);
@@ -166,7 +172,7 @@ class CustomerController extends Controller
         // Check the password before anything else, the same way the password grant does. Without it,
         // anyone who knew an email address could sign that customer out of the app below, and an
         // unknown, deleted or wrong account would each get a different answer.
-        if (! $customer || ! Hash::check((string) $request->password, (string) $customer->password)) {
+        if (! $customer || ! $customer->passwordMatches((string) $request->password)) {
             return response()->json(['message' => trans('customer::customer_api.messages.wrong_credentials')], 400);
         }
 
@@ -239,7 +245,7 @@ class CustomerController extends Controller
             // $menuId = Menu::where('link',$routeName)->first()->id;
             $columns = getColumnObject()->getColumns(29);
 
-            return response()->json(compact('request', 'collection', 'columns', 'filters', 'statusOptions'));
+            return response()->json(compact('collection', 'columns', 'filters', 'statusOptions'));
         } catch (\Throwable $e) {
             Log::error($e);
 
@@ -284,7 +290,7 @@ class CustomerController extends Controller
             $activeMenuId = $request->get('active_menu_id');
             $columns = getColumnObject()->getColumns($activeMenuId);
 
-            return response()->json(compact('request', 'collection', 'columns', 'filters', 'statusOptions'));
+            return response()->json(compact('collection', 'columns', 'filters', 'statusOptions'));
 
         } catch (\Throwable $e) {
             Log::error($e);
@@ -323,7 +329,7 @@ class CustomerController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => userFacingErrorMessage($e),
             ], 500);
         }
     }
@@ -405,7 +411,7 @@ class CustomerController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => userFacingErrorMessage($e),
             ], 500);
         }
     }
@@ -474,7 +480,7 @@ class CustomerController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => userFacingErrorMessage($e),
             ], 500);
         }
 

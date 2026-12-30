@@ -771,10 +771,12 @@ if (! function_exists('wordWrapper')) {
     if (! function_exists('getIncrementedValue')) {
         function getIncrementedValue($tableName)
         {
-            $databaseName = DB::connection()->getDatabaseName();
-            $result = DB::select(DB::raw("SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA ='$databaseName' AND TABLE_NAME = '$tableName'"));
+            $result = DB::selectOne(
+                'SELECT AUTO_INCREMENT AS next_id FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
+                [DB::connection()->getDatabaseName(), DB::connection()->getTablePrefix().$tableName],
+            );
 
-            return $result[0]->AUTO_INCREMENT;
+            return $result?->next_id;
         }
     }
 
@@ -992,5 +994,24 @@ if (! function_exists('changeKeyToIndex')) {
         } else {
             return $array;
         }
+    }
+}
+
+if (! function_exists('userFacingErrorMessage')) {
+    /**
+     * The message to show a visitor or API client for a caught exception. The code throws a plain
+     * \Exception with a translated message on purpose (for example "data invalid"), so that text is
+     * shown. Anything else (database, type, file errors) can reveal SQL, paths or class names: it is
+     * reported to the log and replaced by a generic message.
+     */
+    function userFacingErrorMessage(Throwable $exception): string
+    {
+        if ($exception::class === Exception::class) {
+            return $exception->getMessage();
+        }
+
+        report($exception);
+
+        return trans('core::core.messages.unexpected_error');
     }
 }

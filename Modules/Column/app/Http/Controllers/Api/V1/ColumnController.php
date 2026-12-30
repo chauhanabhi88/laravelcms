@@ -43,7 +43,7 @@ class ColumnController extends Controller
 
             return response()->json(['type' => 'success', 'message' => trans('core::core.messages.default_column_saved'), 'redirectUrl' => route($menu->link, updateUrlParams())]);
         } catch (\Throwable $th) {
-            return response()->json(['type' => 'error', 'message' => $th->getMessage()]);
+            return response()->json(['type' => 'error', 'message' => userFacingErrorMessage($th)]);
         }
     }
 }

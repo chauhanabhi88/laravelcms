@@ -143,6 +143,26 @@ it('logs a customer in and out and records both', function () {
     expect(CustomerLoginLog::orderBy('id')->pluck('customer_id')->all())->toEqual([$customer->id, $customer->id]);
 });
 
+it('tells only the owner of a deleted account that it is waiting to be restored', function () {
+    customerAccount()->delete();
+
+    $this->post(route('customer.loginpost'), ['email' => 'asha@example.com', 'password' => 'Wrong1!pass'])
+        ->assertSessionHas('error', trans('customer::customer.messages.wrong_credentials'));
+    $this->post(route('customer.loginpost'), ['email' => 'asha@example.com', 'password' => CUSTOMER_PASSWORD])
+        ->assertSessionHas('error', trans('customer::customer.messages.soft_delete_email_msg'));
+
+    $this->assertGuest('customer');
+});
+
+it('logs in an account made by the old API sign-up and moves it to the plain password hash', function () {
+    $customer = customerAccount(['password' => Hash::make(encryptPassword(CUSTOMER_PASSWORD))]);
+
+    $this->post(route('customer.loginpost'), ['email' => $customer->email, 'password' => CUSTOMER_PASSWORD]);
+
+    $this->assertAuthenticatedAs($customer, 'customer');
+    expect(Hash::check(CUSTOMER_PASSWORD, $customer->fresh()->password))->toBeTrue();
+});
+
 it('gives the same answer for an unknown address and a wrong password', function () {
     customerAccount();
 

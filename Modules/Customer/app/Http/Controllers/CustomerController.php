@@ -70,7 +70,7 @@ class CustomerController extends FrontendController
         } catch (\Throwable $e) {
             $this->log->generateLog('error', 'CustomerController_profile: '.$e->getMessage(), ['error' => $e->getTraceAsString()], \config('customer.customer_general_front'));
 
-            return redirect()->route('homepage', updateUrlParams(['type' => config('core.route_type')]))->with('error', $e->getMessage());
+            return redirect()->route('homepage', updateUrlParams(['type' => config('core.route_type')]))->with('error', userFacingErrorMessage($e));
         }
     }
 
@@ -132,7 +132,7 @@ class CustomerController extends FrontendController
         } catch (\Throwable $e) {
             $this->log->generateLog('error', 'CustomerController_update: '.$e->getMessage(), ['error' => $e->getTraceAsString()], \config('customer.customer_general_front'));
 
-            return redirect()->route('customer.profile.edit', updateUrlParams(['type' => config('core.route_type')]))->with('error', $e->getMessage());
+            return redirect()->route('customer.profile.edit', updateUrlParams(['type' => config('core.route_type')]))->with('error', userFacingErrorMessage($e));
         }
     }
 
@@ -177,7 +177,7 @@ class CustomerController extends FrontendController
         } catch (\Throwable $e) {
             $this->log->generateLog('error', 'CustomerController_updatePassword: '.$e->getMessage(), ['error' => $e->getTraceAsString()], \config('customer.customer_general_front'));
 
-            return redirect()->route('customer.change-password', updateUrlParams(['type' => config('core.route_type')]))->with('error', $e->getMessage());
+            return redirect()->route('customer.change-password', updateUrlParams(['type' => config('core.route_type')]))->with('error', userFacingErrorMessage($e));
         }
     }
 

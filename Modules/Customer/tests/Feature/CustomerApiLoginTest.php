@@ -70,3 +70,20 @@ it('signs nobody out and asks for no token unless the password is right', functi
     'an unknown address' => ['nobody@example.com', 'Str0ng!Pass'],
     'a deleted account' => ['gone@example.com', 'Str0ng!Pass'],
 ]);
+
+it('signs a customer up through the API with the web password rule and a plain password hash', function () {
+    migrateModules('Modules/Mail/database/migrations');
+    moduleSettings('customer', ['email_verification' => config('customer.email_verification.no'), 'min_password_length' => 8, 'max_password_length' => 20]);
+    moduleSettings('mail', ['recipient_admin_email' => 'office@example.com', 'sender_email' => 'cms@example.com', 'sender_name' => 'CMS']);
+    $form = ['first_name' => 'Asha', 'last_name' => 'Verma', 'email' => 'asha@example.com'];
+
+    $this->postJson(route('customer_api.signup', updateUrlParams()), [...$form, 'password' => 'Aa1!a'])
+        ->assertStatus(400)
+        ->assertJsonPath('message.password.0', trans('customer::customer_api.messages.password_length', ['min' => 8, 'max' => 20]));
+    expect(Customer::count())->toBe(0);
+
+    $this->postJson(route('customer_api.signup', updateUrlParams()), [...$form, 'password' => 'Str0ng!Pass'])
+        ->assertOk()
+        ->assertJsonPath('success', true);
+    expect(Hash::check('Str0ng!Pass', Customer::sole()->password))->toBeTrue();
+});

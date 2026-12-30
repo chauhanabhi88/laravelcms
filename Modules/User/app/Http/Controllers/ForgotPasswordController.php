@@ -2,8 +2,8 @@
 
 namespace Modules\User\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 
 class ForgotPasswordController extends Controller
@@ -25,14 +25,13 @@ class ForgotPasswordController extends Controller
      */
     public function __construct()
     {
-        //$this->middleware('guest');
+        // $this->middleware('guest');
     }
 
     public function showLinkRequestForm()
     {
         return view('user::auth.forgot-password');
     }
-
 
     public function sendResetLinkEmail(Request $request)
     {
@@ -54,19 +53,19 @@ class ForgotPasswordController extends Controller
 
     protected function sendResetLinkResponse(Request $request, $response)
     {
-        return back()->with("success", trans("user::user.messages.reset_link_sent_success"));
+        return back()->with('success', trans('user::user.messages.reset_link_sent_success'));
     }
 
     protected function sendResetLinkFailedResponse(Request $request, $response)
     {
-        return back()->with("success", trans("user::user.messages.reset_link_sent_error"));
+        // Same answer as for a known address, so the form never reveals who has an admin account.
+        return back()->with('success', trans('user::user.messages.reset_link_sent_success'));
     }
 
     public function broker()
     {
         return Password::broker();
     }
-
 
     // public function sendPasswordResetNotification($token)
     // {

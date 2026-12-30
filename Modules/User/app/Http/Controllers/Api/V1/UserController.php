@@ -98,7 +98,7 @@ class UserController extends BackendController
             $columns = getColumnObject()->getColumns(62);
             $roleOptions = $this->role->getRoleOptions(true);
 
-            return response()->json(compact('request', 'collection', 'columns', 'filters', 'statusOptions', 'roleOptions'));
+            return response()->json(compact('collection', 'columns', 'filters', 'statusOptions', 'roleOptions'));
         } catch (\Throwable $e) {
             Log::error($e);
 
