@@ -3,13 +3,16 @@
 namespace Modules\CmsPanel\Filament\Resources;
 
 use BackedEnum;
+use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
 use Modules\Core\Repositories\BaseRepository;
 use UnitEnum;
 
@@ -77,6 +80,31 @@ abstract class ModuleResource extends Resource
     public static function repository(): BaseRepository
     {
         return app(static::$repository);
+    }
+
+    /**
+     * URL of the entity's page in the classic admin, or null when it has none.
+     * It relies on permissions being the names of the classic routes.
+     */
+    public static function getClassicUrl(string $page, ?Model $record = null): ?string
+    {
+        $route = static::$permissionPrefix.'.'.$page;
+
+        return Route::has($route)
+            ? route($route, updateUrlParams($record === null ? [] : [$record->getKey()]))
+            : null;
+    }
+
+    public static function createAction(): CreateAction
+    {
+        return CreateAction::make()
+            ->using(fn (array $data): Model => static::repository()->create($data));
+    }
+
+    public static function editAction(): EditAction
+    {
+        return EditAction::make()
+            ->using(fn (Model $record, array $data): Model => static::repository()->update($record, $data));
     }
 
     public static function deleteAction(): DeleteAction

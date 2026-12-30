@@ -8,6 +8,7 @@ use Modules\Contact\Http\Requests\CreateRequest;
 use Modules\Contact\Http\Requests\UpdateRequest;
 use Modules\Contact\Repositories\ContactRepository;
 use Modules\Core\Http\Controllers\BackendController;
+use Nwidart\Modules\Facades\Module;
 
 class ContactController extends BackendController
 {
@@ -30,6 +31,9 @@ class ContactController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament()) {
+                return view('contact::backend.filament.index');
+            }
 
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('contact.name'), $request->get('per_page'));
@@ -136,7 +140,7 @@ class ContactController extends BackendController
                 throw new \Exception(trans('contact::contact.messages.data_invalid'));
             }
 
-            return view('contact::backend.edit', compact('contact'));
+            return view($this->usesFilament() ? 'contact::backend.filament.edit' : 'contact::backend.edit', compact('contact'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.contact.index', updateUrlParams())->with('error', $e->getMessage());
         }
@@ -219,5 +223,13 @@ class ContactController extends BackendController
         } catch (\Throwable $e) {
             return redirect()->route('admin.contact.index', updateUrlParams())->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * The Filament screens need the CmsPanel module, so fall back to the classic ones without it.
+     */
+    private function usesFilament(): bool
+    {
+        return config('contact.use_filament') && Module::isEnabled('CmsPanel');
     }
 }

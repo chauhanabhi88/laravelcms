@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "build:filament": "node Modules/CmsPanel/build/scope-filament-css.mjs && php artisan module:publish CmsPanel",
         "dev": "vite"
     },
     "devDependencies": {
