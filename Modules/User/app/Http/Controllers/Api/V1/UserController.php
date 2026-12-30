@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Modules\Core\Http\Controllers\BackendController;
 use Modules\Role\Repositories\RoleRepository;
@@ -56,7 +55,9 @@ class UserController extends BackendController
 
             $admin = User::where('email', $request->email)->first();
 
-            $response = Http::asForm()->post(URL::to('oauth/token'), [
+            // The token URL comes from APP_URL, never from the request: URL::to() follows the Host
+            // header, which would let a client send this client secret and the password to its own server.
+            $response = Http::asForm()->timeout(15)->post(rtrim((string) config('app.url'), '/').'/oauth/token', [
                 'grant_type' => 'password',
                 'client_id' => config('services.passport.password_client_id'),
                 'client_secret' => config('services.passport.password_client_secret'),

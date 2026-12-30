@@ -14,6 +14,7 @@
 Route::get('/reset_filter/{module_name}/{session_key?}', [
     'as' => 'admin.reset_filter',
     'uses' => 'ModuleController@resetFilter',
+    'middleware' => 'backend',
 ]);
 
 Route::prefix('module')->group(function () {
@@ -193,5 +194,8 @@ Route::prefix('summernote')->group(function () {
     Route::post('/image_upload_temp', [
         'as' => 'admin.summernote.image_upload_temp',
         'uses' => 'SummernoteController@imageUpload',
+        // Core's backend routes are not wrapped in the admin-session middleware, and this one has no
+        // permission check of its own, so it needs the login check here.
+        'middleware' => 'backend',
     ]);
 });

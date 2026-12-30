@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -188,7 +187,9 @@ class CustomerController extends Controller
                     }
                 }
             }
-            $responseLogin = Http::asForm()->post(URL::to('oauth/token'), [
+            // The token URL comes from APP_URL, never from the request: URL::to() follows the Host
+            // header, which would let a client send the customer's password to its own server.
+            $responseLogin = Http::asForm()->timeout(15)->post(rtrim((string) config('app.url'), '/').'/oauth/token', [
                 'grant_type' => 'password',
                 'client_id' => $request->client_id,
                 'client_secret' => $request->client_secret,
