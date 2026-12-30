@@ -162,16 +162,15 @@ class CustomerController extends Controller
             $appVersion = $request->header('App-Version');
         }
         $customer = $this->customerRepo->where('email', $request->email)->latest()->first();
-        if (empty($customer)) {
-            $customer = $this->customerRepo->where('email', $request->email)->withTrashed()->latest()->first();
+
+        // Check the password before anything else, the same way the password grant does. Without it,
+        // anyone who knew an email address could sign that customer out of the app below, and an
+        // unknown, deleted or wrong account would each get a different answer.
+        if (! $customer || ! Hash::check((string) $request->password, (string) $customer->password)) {
+            return response()->json(['message' => trans('customer::customer_api.messages.wrong_credentials')], 400);
         }
+
         if (! empty($customer)) {
-
-            // If Customer is deleted then show this message
-            if ($customer->trashed()) {
-                throw new \Exception(trans('customer::front_customer.messages.deleted_customer'));
-            }
-
             // if multiple device login is not allowed, then inactivate previous session
             $allowMultipleLogin = settings('customer', 'multi_device_login');
             if (! $allowMultipleLogin) {

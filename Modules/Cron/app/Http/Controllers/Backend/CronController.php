@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Modules\Core\Http\Controllers\BackendController;
+use Modules\Core\Http\Middleware\AllowCodeGeneration;
 use Modules\Cron\Http\Requests\CreateRequest;
 use Modules\Cron\Http\Requests\UpdateRequest;
 use Modules\Cron\Livewire\CronForm;
@@ -264,16 +265,24 @@ class CronController extends BackendController
             if (! $cron) {
                 throw new \Exception(trans('cron::cron.messages.data_invalid'));
             }
-            if ($cron->description !== $params['cron']['description']) {
+            // The description is also kept in the command's PHP file. Changing that file is code
+            // generation, so it is only done for whoever may generate code; everyone else changes the
+            // saved description only.
+            if ($cron->description !== $params['cron']['description'] && AllowCodeGeneration::allows(auth()->user())) {
                 $commandArr = explode(':', $cron->command, 2);
                 $module = Str::studly($commandArr[0]);
-                $command = $commandArr[1];
+                $command = $commandArr[1] ?? '';
 
                 $filePath = __DIR__.'/../../../../'.$module.'/Console/'.Str::studly($command).'.php';
-                $data = $params['cron']['description'];
-                if (is_file($filePath)) {
-                    $filecontent = file_get_contents($filePath);
-                    $filecontent = str_replace($cron->description, $data, $filecontent);
+                if ($command !== '' && is_file($filePath)) {
+                    // Replace the whole property with a correctly escaped string literal, so a quote
+                    // in the description cannot end the string and add PHP code to the file.
+                    $filecontent = preg_replace_callback(
+                        '/protected \$description = \'(?:[^\'\\\\]|\\\\.)*\';/',
+                        fn () => 'protected $description = '.var_export((string) $params['cron']['description'], true).';',
+                        file_get_contents($filePath),
+                        1,
+                    );
                     file_put_contents($filePath, $filecontent);
                 }
             }

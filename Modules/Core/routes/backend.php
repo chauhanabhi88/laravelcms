@@ -27,13 +27,13 @@ Route::prefix('module')->group(function () {
     Route::put('/', [
         'as' => 'admin.module.update',
         'uses' => 'ModuleController@update',
-        'middleware' => 'can:admin.module.update',
+        'middleware' => ['can:admin.module.update', 'code.generation'],
     ]);
 
     Route::post('/createModule', [
         'as' => 'admin.module.createmodule',
         'uses' => 'ModuleController@create',
-        'middleware' => 'can:admin.module.create',
+        'middleware' => ['can:admin.module.create', 'code.generation'],
     ]);
 
     Route::post('/clearCache', [
@@ -45,31 +45,31 @@ Route::prefix('module')->group(function () {
     Route::post('/publish', [
         'as' => 'admin.module.publish',
         'uses' => 'ModuleController@publish',
-        'middleware' => 'can:admin.module.publish',
+        'middleware' => ['can:admin.module.publish', 'code.generation'],
     ]);
 
     Route::post('/migrate', [
         'as' => 'admin.module.migrate',
         'uses' => 'ModuleController@migrate',
-        'middleware' => 'can:admin.module.migrate',
+        'middleware' => ['can:admin.module.migrate', 'code.generation'],
     ]);
 
     Route::post('/translation', [
         'as' => 'admin.module.publishtranslation',
         'uses' => 'ModuleController@publishTranslation',
-        'middleware' => 'can:admin.module.publishtranslation',
+        'middleware' => ['can:admin.module.publishtranslation', 'code.generation'],
     ]);
 
     Route::post('/config', [
         'as' => 'admin.module.publishconfig',
         'uses' => 'ModuleController@publishConfig',
-        'middleware' => 'can:admin.module.publishconfig',
+        'middleware' => ['can:admin.module.publishconfig', 'code.generation'],
     ]);
 
     Route::post('/seed', [
         'as' => 'admin.module.seed',
         'uses' => 'ModuleController@seed',
-        'middleware' => 'can:admin.module.seed',
+        'middleware' => ['can:admin.module.seed', 'code.generation'],
     ]);
 
     Route::post('/getColumns', [
@@ -81,19 +81,19 @@ Route::prefix('module')->group(function () {
     Route::post('/create', [
         'as' => 'admin.module.create',
         'uses' => 'ModuleController@createModule',
-        'middleware' => 'can:admin.module.create',
+        'middleware' => ['can:admin.module.create', 'code.generation'],
     ]);
 
     Route::post('/create/folder', [
         'as' => 'admin.module.createfolder',
         'uses' => 'ModuleController@createFolder',
-        'middleware' => 'can:admin.module.create',
+        'middleware' => ['can:admin.module.create', 'code.generation'],
     ]);
 
     Route::post('/createFolder', [
         'as' => 'admin.module.savefolder',
         'uses' => 'ModuleController@saveFolder',
-        'middleware' => 'can:admin.module.create',
+        'middleware' => ['can:admin.module.create', 'code.generation'],
     ]);
 
     Route::post('/getEntities', [
@@ -105,13 +105,13 @@ Route::prefix('module')->group(function () {
     Route::post('/createSeeder', [
         'as' => 'admin.module.createseeder',
         'uses' => 'ModuleController@createSeed',
-        'middleware' => 'can:admin.module.seed',
+        'middleware' => ['can:admin.module.seed', 'code.generation'],
     ]);
 
     Route::post('/enable', [
         'as' => 'admin.module.enable',
         'uses' => 'ModuleController@enable',
-        'middleware' => 'can:admin.module.create',
+        'middleware' => ['can:admin.module.create', 'code.generation'],
     ]);
 
     Route::post('/getDependentModules', [
@@ -123,7 +123,7 @@ Route::prefix('module')->group(function () {
     Route::post('/addDependency', [
         'as' => 'admin.module.adddependency',
         'uses' => 'ModuleController@addDependency',
-        'middleware' => 'can:admin.module.create',
+        'middleware' => ['can:admin.module.create', 'code.generation'],
     ]);
 
     Route::post('/maintenance/up', [
@@ -150,7 +150,7 @@ Route::prefix('entity')->group(function () {
     Route::post('/', [
         'as' => 'admin.entity.save',
         'uses' => 'EntityController@save',
-        'middleware' => 'can:admin.entity.save',
+        'middleware' => ['can:admin.entity.save', 'code.generation'],
     ]);
 
     // Route::put('/', [
@@ -174,19 +174,19 @@ Route::prefix('entity')->group(function () {
     Route::delete('/entity', [
         'as' => 'admin.entity.entity',
         'uses' => 'EntityController@delete',
-        'middleware' => 'can:admin.entity.delete',
+        'middleware' => ['can:admin.entity.delete', 'code.generation'],
     ]);
 
     Route::put('/edit', [
         'as' => 'admin.entity.edit',
         'uses' => 'EntityController@edit',
-        'middleware' => 'can:admin.entity.manage',
+        'middleware' => ['can:admin.entity.manage', 'code.generation'],
     ]);
 
     Route::post('/create_migration', [
         'as' => 'admin.module.create_migration',
         'uses' => 'ModuleController@createMigration',
-        'middleware' => 'can:admin.module.migrate',
+        'middleware' => ['can:admin.module.migrate', 'code.generation'],
     ]);
 });
 

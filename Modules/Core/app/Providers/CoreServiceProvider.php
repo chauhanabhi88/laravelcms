@@ -40,6 +40,7 @@ use Modules\Core\Console\CustomTranslatableUpdateRequestCommand;
 use Modules\Core\Console\CustomUpdateRequestCommand;
 use Modules\Core\Foundations\AssetsManager as AssetsManagerInterFace;
 use Modules\Core\Foundations\Modules\AssetsManager;
+use Modules\Core\Http\Middleware\SecurityHeaders;
 
 class CoreServiceProvider extends ServiceProvider
 {
@@ -53,6 +54,7 @@ class CoreServiceProvider extends ServiceProvider
             'can' => 'Authorization',
             'locale' => 'Localization',
             'auth' => 'Authenticate',
+            'code.generation' => 'AllowCodeGeneration',
         ],
     ];
 
@@ -128,6 +130,8 @@ class CoreServiceProvider extends ServiceProvider
             }
         }
 
+        // Every module's pages run through the "web" group, so the browser security headers go there.
+        $router->pushMiddlewareToGroup('web', SecurityHeaders::class);
     }
 
     /**

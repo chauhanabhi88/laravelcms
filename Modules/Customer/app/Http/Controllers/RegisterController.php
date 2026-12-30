@@ -45,7 +45,9 @@ class RegisterController extends FrontendController
     public function emailVerification(Request $request)
     {
         try {
-            $id = decrypt_It((string) $request->route('id'));
+            // The link is signed and expires (see CustomerEmailVerifyMail), so a changed, forged or old
+            // link is refused like an unknown account. Logging in sends a fresh link.
+            $id = $request->hasValidSignature() ? (int) $request->route('id') : 0;
             $customer = $id ? $this->customer->find($id) : null;
 
             if (! $customer) {

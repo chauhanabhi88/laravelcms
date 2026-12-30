@@ -37,6 +37,9 @@ return [
         'yes' => 1,
         'no' => 2,
     ],
+    // How long the emailed verification link works. A customer whose link expired gets a new one
+    // when they try to log in.
+    'verification_link_expire_minutes' => 1440,
     'is_new' => [
         'yes' => 1,
         'no' => 2,

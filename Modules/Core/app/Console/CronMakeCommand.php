@@ -3,12 +3,12 @@
 namespace Modules\Core\Console;
 
 use Illuminate\Support\Str;
+use Nwidart\Modules\Commands\Make\GeneratorCommand;
 use Nwidart\Modules\Support\Config\GenerateConfigReader;
 use Nwidart\Modules\Support\Stub;
 use Nwidart\Modules\Traits\ModuleCommandTrait;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
-use Nwidart\Modules\Commands\Make\GeneratorCommand;
 
 class CronMakeCommand extends GeneratorCommand
 {
@@ -35,7 +35,7 @@ class CronMakeCommand extends GeneratorCommand
      */
     protected $description = 'Generate new Artisan cron command for the specified module.';
 
-    public function getDefaultNamespace() : string
+    public function getDefaultNamespace(): string
     {
         $module = $this->laravel['modules'];
 
@@ -77,9 +77,10 @@ class CronMakeCommand extends GeneratorCommand
 
         return (new Stub('/cron-command.stub', [
             'COMMAND_NAME' => $this->getCommandName(),
-            'DESCRIPTION'  => $this->argument('description'),
-            'NAMESPACE'    => $this->getClassNamespace($module),
-            'CLASS'        => $this->getFileName(),
+            // The stub puts this between single quotes in PHP code, so it is escaped for that.
+            'DESCRIPTION' => addcslashes((string) $this->argument('description'), "\\'"),
+            'NAMESPACE' => $this->getClassNamespace($module),
+            'CLASS' => $this->getFileName(),
         ]))->render();
     }
 
@@ -88,7 +89,7 @@ class CronMakeCommand extends GeneratorCommand
      */
     private function getCommandName()
     {
-        return strtolower($this->argument('module')).":".$this->argument('name');
+        return strtolower($this->argument('module')).':'.$this->argument('name');
     }
 
     /**
@@ -100,7 +101,7 @@ class CronMakeCommand extends GeneratorCommand
 
         $commandPath = GenerateConfigReader::read('command');
 
-        return $path . $commandPath->getPath() . '/' . $this->getFileName() . '.php';
+        return $path.$commandPath->getPath().'/'.$this->getFileName().'.php';
     }
 
     /**

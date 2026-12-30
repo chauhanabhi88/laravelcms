@@ -103,6 +103,13 @@ return [
 
     'summernote_temp_folder_name' => 'summernote_temp',
 
+    /*
+    | Whether the module and entity builders and the cron command maker may write PHP files and
+    | run migrations and seeders (see AllowCodeGeneration). Only the master admin can use them even
+    | when this is on. Off by default outside APP_ENV=local; set CORE_CODE_GENERATION=true to allow it.
+    */
+    'code_generation' => (bool) env('CORE_CODE_GENERATION', env('APP_ENV', 'production') === 'local'),
+
     'special_character_regex_server' => '/[@$\"!%*#?&.{|}()+,:;\\[\\]<\\\=>^_`~\'-\\/]/',
 
     'cache' => [

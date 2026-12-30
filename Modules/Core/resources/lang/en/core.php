@@ -236,6 +236,8 @@ return [
     ],
     'messages' => [
         'unexpected_error' => 'Something went wrong. Please try again later.',
+        'code_generation_disabled' => 'Generating code is switched off on this site. Set CORE_CODE_GENERATION=true to allow it.',
+        'code_generation_master_admin_only' => 'Only a master admin can generate code, run migrations or seeders, or switch modules on.',
         'select_record' => 'No record(s) selected.',
         'no_records' => 'No records available.',
         'module_create' => 'Module Create',
