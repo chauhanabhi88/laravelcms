@@ -53,7 +53,7 @@ $viewPassword = !empty(settings('core', 'view_password')) ? settings('core', 'vi
                         </div>
                     {!! formEnd() !!}
                 </div>
-                <p class="footer-text text-center">copyright © 2018 Bootstrapdash. All rights reserved.</p>
+                <p class="footer-text text-center">Copyright © {{ now()->year }}. All rights reserved.</p>
             </div>
         </div>
     </div>

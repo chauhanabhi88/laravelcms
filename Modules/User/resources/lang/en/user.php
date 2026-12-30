@@ -71,7 +71,7 @@ return [
         'status_invalid' => 'Invalid status value.',
         'invalid_password' => 'Password should be at least :password_length characters in length and should include at least one uppercase, one lowercase letter, one number, and one special character. ',
         'user_not_any_role' => 'Admin Role is not assigned to this user, please assign any admin role first.',
-        'copyrights_text' => 'Copyright © :year 2ezasia. All rights reserved.',
+        'copyrights_text' => 'Copyright © :year. All rights reserved.',
         'one_master_admin_active' => 'One Master admin must be active, can not disable status.',
         'required_field' => 'The :attribute field is required.',
         'name_length' => 'Name must be at least 3 characters in length.',
