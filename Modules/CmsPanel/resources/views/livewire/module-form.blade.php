@@ -11,13 +11,22 @@
                 {{ trans('core::core.buttons.savencontinue') }}
             </x-filament::button>
 
+            @foreach ($this->extraActions() as $action)
+                @if ($action->isVisible())
+                    {{ $action }}
+                @endif
+            @endforeach
+
             @if ($cancelUrl)
                 <x-filament::button tag="a" color="gray" :href="$cancelUrl">
                     {{ trans('core::core.buttons.cancel') }}
                 </x-filament::button>
             @endif
 
-            {{ $this->deleteAction }}
+            {{-- Filament still draws a hidden action, as a disabled button. --}}
+            @if ($this->deleteAction->isVisible())
+                {{ $this->deleteAction }}
+            @endif
         </div>
     </form>
 

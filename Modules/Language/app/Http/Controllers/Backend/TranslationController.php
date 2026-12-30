@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Core\Http\Controllers\BackendController;
 use Modules\Language\Http\Controllers\Backend\Concerns\HandlesTranslationFiles;
+use Modules\Language\Livewire\TranslationsTable;
 use Modules\Language\Repositories\TranslationRepository;
 
 class TranslationController extends BackendController
@@ -75,6 +76,10 @@ class TranslationController extends BackendController
             }
             $result = [];
             $result = $this->data;
+
+            if ($this->usesFilament('language')) {
+                return $this->filamentPage(trans('language::language.titles.translation'), TranslationsTable::class, ['module' => $request->moduleName]);
+            }
 
             return view('language::backend.translation.index', compact('data', 'result', 'languages', 'moduleName'));
         } catch (\Throwable $e) {

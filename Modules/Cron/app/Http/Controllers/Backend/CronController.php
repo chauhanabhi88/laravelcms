@@ -8,6 +8,9 @@ use Illuminate\Support\Str;
 use Modules\Core\Http\Controllers\BackendController;
 use Modules\Cron\Http\Requests\CreateRequest;
 use Modules\Cron\Http\Requests\UpdateRequest;
+use Modules\Cron\Livewire\CronForm;
+use Modules\Cron\Livewire\CronRunsTable;
+use Modules\Cron\Livewire\CronsTable;
 use Modules\Cron\Models\Cron;
 use Modules\Cron\Repositories\CronRepository;
 use Modules\Cron\Repositories\CronScheduleRepository;
@@ -34,6 +37,10 @@ class CronController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('cron')) {
+                return $this->filamentPage(trans('cron::cron.titles.crons'), CronsTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('cron.cache.name'), $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
@@ -101,6 +108,10 @@ class CronController extends BackendController
             $moduleName[''] = '--select--';
             foreach ($allModules as $module) {
                 $moduleName[$module['alias']] = $module['name'];
+            }
+
+            if ($this->usesFilament('cron')) {
+                return $this->filamentPage(trans('cron::cron.titles.create_cron'), CronForm::class);
             }
 
             return view('cron::backend.create', compact('cron', 'moduleName'));
@@ -186,6 +197,10 @@ class CronController extends BackendController
             $collection = $cronSchedule->pagination($request, $filterSessionKey);
             $filters = $cronSchedule->getFilters($request, $filterSessionKey);
             $columns = $cronSchedule->sortColumns($request);
+
+            if ($this->usesFilament('cron')) {
+                return $this->filamentPage(trans('cron::cron.titles.edit_cron').' "'.$cron->title.'"', CronForm::class, ['recordId' => $cron->id], [CronRunsTable::class => ['cronId' => $cron->id]]);
+            }
 
             return view('cron::backend.edit', compact('moduleName', 'module', 'cron', 'cronRepository', 'collection', 'columns', 'filters', 'request', 'statusOptions', 'id'));
         } catch (\Throwable $e) {

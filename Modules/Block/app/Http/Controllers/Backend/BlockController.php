@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Block\Http\Requests\CreateRequest;
 use Modules\Block\Http\Requests\UpdateRequest;
+use Modules\Block\Livewire\BlockForm;
+use Modules\Block\Livewire\BlocksTable;
 use Modules\Block\Models\Block;
 use Modules\Block\Repositories\BlockRepository;
 use Modules\Core\Http\Controllers\BackendController;
@@ -38,6 +40,10 @@ class BlockController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('block')) {
+                return $this->filamentPage(trans('block::block.titles.head_title'), BlocksTable::class);
+            }
+
             $perPage = getPerPageForModule(config('block.name'), $request->get('per_page'));
             $request->merge(['per_page' => $perPage]);
             $languageOptions = getLanguageOptions(true);
@@ -104,6 +110,10 @@ class BlockController extends BackendController
             $this->_assetManager->addAsset('modules/pages/css/summernote.css');
             $statusOptions = $this->block->getStatusOptions(true);
 
+            if ($this->usesFilament('block')) {
+                return $this->filamentPage(trans('block::block.titles.create_block'), BlockForm::class);
+            }
+
             return view('block::backend.create', compact('statusOptions', 'languageOptions'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.dashboard.index', updateUrlParams())->with('error', $e->getMessage());
@@ -161,6 +171,10 @@ class BlockController extends BackendController
             $this->_assetManager->addAsset('modules/pages/css/summernote.css');
 
             $statusOptions = $this->block->getStatusOptions();
+
+            if ($this->usesFilament('block')) {
+                return $this->filamentPage(trans('block::block.titles.edit_block').' "'.$block->title.'"', BlockForm::class, ['recordId' => $block->id]);
+            }
 
             return view('block::backend.edit', compact('block', 'statusOptions', 'languageOptions'));
         } catch (\Throwable $e) {

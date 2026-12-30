@@ -7,6 +7,8 @@ use Illuminate\Http\Response;
 use Modules\Core\Http\Controllers\BackendController;
 use Modules\Pages\Http\Requests\CreateRequest;
 use Modules\Pages\Http\Requests\UpdateRequest;
+use Modules\Pages\Livewire\PageForm;
+use Modules\Pages\Livewire\PagesTable;
 use Modules\Pages\Models\Pages;
 use Modules\Pages\Repositories\PagesRepository;
 
@@ -31,6 +33,10 @@ class PagesController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('pages')) {
+                return $this->filamentPage(trans('pages::pages.titles.pages'), PagesTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('pages.name'), $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
@@ -99,6 +105,10 @@ class PagesController extends BackendController
             $this->getAssetManager()->addAsset('modules/pages/js/summernote.min.js');
             $this->getAssetManager()->addAsset('modules/pages/css/summernote.css');
 
+            if ($this->usesFilament('pages')) {
+                return $this->filamentPage(trans('pages::pages.titles.create_page'), PageForm::class);
+            }
+
             return view('pages::backend.create', compact('page', 'languageOptions'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.dashboard.index', updateUrlParams())->with('error', $e->getMessage());
@@ -157,6 +167,10 @@ class PagesController extends BackendController
             $page = $this->page->find($id);
             if (! $page) {
                 throw new \Exception(trans('pages::pages.messages.data_invalid'));
+            }
+
+            if ($this->usesFilament('pages')) {
+                return $this->filamentPage(trans('pages::pages.titles.update_page').' "'.$page->title.'"', PageForm::class, ['recordId' => $page->id]);
             }
 
             return view('pages::backend.edit', compact('page', 'pageRepository', 'languageOptions', 'statusOptions'));

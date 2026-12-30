@@ -10,6 +10,9 @@ use Modules\Core\Http\Controllers\BackendController;
 use Modules\Role\Repositories\RoleRepository;
 use Modules\User\Http\Requests\CreateRequest;
 use Modules\User\Http\Requests\UpdateRequest;
+use Modules\User\Livewire\ProfileForm;
+use Modules\User\Livewire\UserForm;
+use Modules\User\Livewire\UsersTable;
 use Modules\User\Models\User;
 use Modules\User\Repositories\UserRepository;
 
@@ -47,6 +50,9 @@ class UserController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('user')) {
+                return $this->filamentPage(trans('user::user.titles.users'), UsersTable::class);
+            }
 
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('user.cache.name'), $request->get('per_page'));
@@ -117,6 +123,10 @@ class UserController extends BackendController
             $roleOptions = $role->getRoleOptions(true);
             $statusOptions = $this->user->getStatusOptions(true);
 
+            if ($this->usesFilament('user')) {
+                return $this->filamentPage(trans('user::user.titles.create_user'), UserForm::class);
+            }
+
             return view('user::backend.create', compact('statusOptions', 'roleOptions'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.user.index', updateUrlParams())->with('error', $e->getMessage());
@@ -176,6 +186,10 @@ class UserController extends BackendController
             $roleOptions = $roleRepo->getRoleOptions(true);
             $statusOptions = $this->user->getStatusOptions();
 
+            if ($this->usesFilament('user')) {
+                return $this->filamentPage(trans('user::user.titles.edit_user').' "'.$user->name.'"', UserForm::class, ['recordId' => $user->id]);
+            }
+
             return view('user::backend.edit', compact('user', 'roleOptions', 'statusOptions', 'role', 'masterAdminCount'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.user.index', updateUrlParams())->with('error', $e->getMessage());
@@ -198,6 +212,10 @@ class UserController extends BackendController
             $role = $roleRepo->find($user->role_id);
             $roleOptions = $roleRepo->getRoleOptions(true);
             $statusOptions = $this->user->getStatusOptions(true);
+
+            if ($this->usesFilament('user')) {
+                return $this->filamentPage(trans('user::user.labels.edit_profile').' "'.$user->name.'"', ProfileForm::class, ['recordId' => $user->id]);
+            }
 
             return view('user::backend.edit-profile', compact('user', 'roleOptions', 'statusOptions', 'role'));
         } catch (\Throwable $e) {

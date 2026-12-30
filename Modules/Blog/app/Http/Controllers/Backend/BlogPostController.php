@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Blog\Http\Requests\CreateBlogPostRequest;
 use Modules\Blog\Http\Requests\UpdateBlogPostRequest;
+use Modules\Blog\Livewire\BlogPostForm;
+use Modules\Blog\Livewire\BlogPostsTable;
 use Modules\Blog\Models\BlogPost;
 use Modules\Blog\Repositories\BlogCategoryRepository;
 use Modules\Blog\Repositories\BlogPostCategoryRelationRepository;
@@ -46,6 +48,10 @@ class BlogPostController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('blog')) {
+                return $this->filamentPage(trans('blog::blog_post.titles.blog_post'), BlogPostsTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('blog.cache.blog_post_name'), $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
@@ -125,6 +131,10 @@ class BlogPostController extends BackendController
             $imageTypes = '.'.implode(',.', $imageTypes);
             $languageOptions = getLanguageOptions();
             $blogCategories = $this->blog_category->getAllBlogCategory();
+
+            if ($this->usesFilament('blog')) {
+                return $this->filamentPage(trans('blog::blog_post.titles.create_blog_post'), BlogPostForm::class);
+            }
 
             return view('blog::backend.blog_post.create', compact('imageTypes', 'languageOptions', 'blogCategories'));
         } catch (\Throwable $e) {
@@ -219,6 +229,10 @@ class BlogPostController extends BackendController
             $blogCategories = $this->blog_category->getAllBlogCategory();
             $selectedPostCategory = $this->blog_post_catRepo->getAllPostCategories($id);
             $statusOptions = $this->blog_post->getStatusOptions();
+
+            if ($this->usesFilament('blog')) {
+                return $this->filamentPage(trans('blog::blog_post.titles.edit_blog_post').' "'.$blog_post->title.'"', BlogPostForm::class, ['recordId' => $blog_post->id]);
+            }
 
             return view('blog::backend.blog_post.edit', compact('selectedPostCategory', 'blogCategories', 'blog_post', 'languageOptions', 'imageTypes', 'statusOptions'));
         } catch (\Throwable $e) {

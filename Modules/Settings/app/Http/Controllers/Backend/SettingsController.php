@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Http\Controllers\BackendController;
 use Modules\Settings\Events\SettingsSaved;
+use Modules\Settings\Livewire\SettingsForm;
 use Modules\Settings\Models\Settings;
 use Modules\Settings\Repositories\SettingsRepository;
 use Nwidart\Modules\Contracts\RepositoryInterface;
@@ -31,6 +32,10 @@ class SettingsController extends BackendController
     public function index(RepositoryInterface $modules)
     {
         try {
+            if ($this->usesFilament('settings')) {
+                return $this->filamentPage(trans('settings::settings.titles.setting'), SettingsForm::class);
+            }
+
             $settings = $this->settings;
             $moduleList = $modules->all();
 

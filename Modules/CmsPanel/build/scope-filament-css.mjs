@@ -26,7 +26,11 @@ const idsPerLayer = { properties: 0, theme: 0, base: 1, components: 2, utilities
 
 const scopeFor = (layer) => (idsPerLayer[layer] ? `:is(${'#_'.repeat(idsPerLayer[layer])},.fi-scope)` : '.fi-scope');
 
-const scopeSelector = (selector, scope) => {
+// Editors with styles of their own, which have to win over Filament's reset: the code editor adds
+// them at runtime, and `.fi-unscoped` marks a part of the classic theme inside the scope.
+const outsideReset = ':where(:not(.cm-editor *,.fi-unscoped *))';
+
+const scopeSelector = (selector, scope, layer) => {
     // Tooltips are attached to <body>, outside the scope. Nothing else uses these names.
     if (selector.includes('tippy')) {
         return selector;
@@ -40,11 +44,17 @@ const scopeSelector = (selector, scope) => {
         return `${selector} ${scope}`;
     }
 
-    // The code editor adds its own styles at runtime. They have to win over Filament's reset.
     const universal = selector.match(/^\*?(::?(before|after))?$/);
 
     if (universal) {
-        return `${scope} :where(:not(.cm-editor *))${universal[1] ?? ''}`;
+        return `${scope} ${outsideReset}${universal[1] ?? ''}`;
+    }
+
+    // The rest of the reset addresses plain elements: "button", "h1", "::placeholder".
+    if (layer === 'base') {
+        const [, element, pseudo = ''] = selector.match(/^(.*?)(::.+)?$/);
+
+        return `${scope} ${element}${outsideReset}${pseudo}`;
     }
 
     return `${scope} ${selector.replace(/^:scope\s+/, '')}`;
@@ -66,7 +76,7 @@ root.walkAtRules('layer', (layer) => {
             return;
         }
 
-        rule.selectors = [...new Set(rule.selectors.map((selector) => scopeSelector(selector, scope)))];
+        rule.selectors = [...new Set(rule.selectors.map((selector) => scopeSelector(selector, scope, layer.params)))];
     });
 
     layer.replaceWith(layer.nodes);
@@ -91,6 +101,7 @@ const keep = [
     'svg,svg *,img,video,canvas,iframe',
     '.ProseMirror,.ProseMirror pre,.ProseMirror [contenteditable],[class*=ProseMirror-]',
     '.cm-editor,.cm-editor *',
+    '.fi-unscoped,.fi-unscoped *',
     'hex-color-picker,hsl-string-color-picker,rgb-string-color-picker,rgba-string-color-picker',
 ].join();
 

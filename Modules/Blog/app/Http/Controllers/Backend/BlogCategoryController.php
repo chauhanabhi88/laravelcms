@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Blog\Http\Requests\CreateBlogCategoryRequest;
 use Modules\Blog\Http\Requests\UpdateBlogCategoryRequest;
+use Modules\Blog\Livewire\BlogCategoriesTable;
+use Modules\Blog\Livewire\BlogCategoryForm;
 use Modules\Blog\Models\BlogCategory;
 use Modules\Blog\Repositories\BlogCategoryRepository;
 use Modules\Core\Http\Controllers\BackendController;
@@ -38,6 +40,10 @@ class BlogCategoryController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('blog')) {
+                return $this->filamentPage(trans('blog::blog_category.titles.blog_category'), BlogCategoriesTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('blog.cache.blog_category_name'), $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
@@ -111,6 +117,10 @@ class BlogCategoryController extends BackendController
             $this->requireAsstes();
             $languageOptions = getLanguageOptions();
 
+            if ($this->usesFilament('blog')) {
+                return $this->filamentPage(trans('blog::blog_category.titles.create_blog_category'), BlogCategoryForm::class);
+            }
+
             return view('blog::backend.blog_category.create', compact('languageOptions'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.blog_category.index', updateUrlParams())->with('error', $e->getMessage());
@@ -167,6 +177,10 @@ class BlogCategoryController extends BackendController
             $this->requireAsstes();
             $languageOptions = getLanguageOptions();
             $statusOptions = $this->blog_category->getStatusOptions();
+
+            if ($this->usesFilament('blog')) {
+                return $this->filamentPage(trans('blog::blog_category.titles.edit_blog_category').' "'.$blog_category->title.'"', BlogCategoryForm::class, ['recordId' => $blog_category->id]);
+            }
 
             return view('blog::backend.blog_category.edit', compact('blog_category', 'languageOptions', 'statusOptions'));
         } catch (\Throwable $e) {

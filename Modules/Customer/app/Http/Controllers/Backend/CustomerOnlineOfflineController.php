@@ -7,6 +7,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache as FacadesCache;
 use Modules\Core\Handler\Log;
 use Modules\Core\Http\Controllers\BackendController;
+use Modules\Customer\Livewire\OnlineCustomersTable;
 use Modules\Customer\Repositories\CustomerOnlineOfflineLogRepository;
 
 class CustomerOnlineOfflineController extends BackendController
@@ -41,6 +42,10 @@ class CustomerOnlineOfflineController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('customer')) {
+                return $this->filamentPage(trans('customer::customer_online_offline.titles.customer_online_logs'), OnlineCustomersTable::class);
+            }
+
             if (! (int) config('customer.show_customer_online_offline_grid')) {
                 return redirect()->route('admin.dashboard.index', updateUrlParams());
             }

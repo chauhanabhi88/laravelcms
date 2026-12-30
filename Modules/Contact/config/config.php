@@ -12,5 +12,5 @@ return [
     | Same URLs, menu and permissions. It needs the CmsPanel module to be enabled.
     | Run "php artisan optimize" after changing it, because the config is cached.
     */
-    'use_filament' => false,
+    'use_filament' => true,
 ];

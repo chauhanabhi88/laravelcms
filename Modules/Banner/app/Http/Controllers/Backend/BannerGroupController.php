@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Banner\Http\Requests\BannerGroup\CreateRequest;
 use Modules\Banner\Http\Requests\BannerGroup\UpdateRequest;
+use Modules\Banner\Livewire\BannerGroupForm;
+use Modules\Banner\Livewire\BannerGroupsTable;
 use Modules\Banner\Models\BannerGroup;
 use Modules\Banner\Repositories\BannerGroupRepository;
 use Modules\Core\Http\Controllers\BackendController;
@@ -37,6 +39,10 @@ class BannerGroupController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('banner')) {
+                return $this->filamentPage(trans('banner::banner_group.titles.bannergroup_head'), BannerGroupsTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule('banner_group', $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
@@ -97,6 +103,10 @@ class BannerGroupController extends BackendController
             $languageOptions = $this->getLanguageOptions();
             $statusOptions = $this->bannerGroup->getStatusOptions(true);
 
+            if ($this->usesFilament('banner')) {
+                return $this->filamentPage(trans('banner::banner_group.titles.create_banner_group'), BannerGroupForm::class);
+            }
+
             return view('banner::backend.banner_group.create', compact('statusOptions', 'languageOptions'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.dashboard.index', updateUrlParams())->with('error', $e->getMessage());
@@ -147,6 +157,10 @@ class BannerGroupController extends BackendController
             }
             $languageOptions = $this->getLanguageOptions();
             $statusOptions = $this->bannerGroup->getStatusOptions();
+
+            if ($this->usesFilament('banner')) {
+                return $this->filamentPage(trans('banner::banner_group.titles.edit_banner_group').' "'.$bannerGroup->name.'"', BannerGroupForm::class, ['recordId' => $bannerGroup->id]);
+            }
 
             return view('banner::backend.banner_group.edit', compact('bannerGroup', 'statusOptions', 'languageOptions'));
         } catch (\Throwable $e) {

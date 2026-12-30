@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Banner\Http\Requests\Banner\CreateRequest;
 use Modules\Banner\Http\Requests\Banner\UpdateRequest;
+use Modules\Banner\Livewire\BannerForm;
+use Modules\Banner\Livewire\BannersTable;
 use Modules\Banner\Models\Banner;
 use Modules\Banner\Repositories\BannerGroupRepository;
 use Modules\Banner\Repositories\BannerRepository;
@@ -40,6 +42,9 @@ class BannerController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('banner')) {
+                return $this->filamentPage(trans('banner::banner.titles.head_title'), BannersTable::class);
+            }
 
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule('banner', $request->get('per_page'));
@@ -106,6 +111,10 @@ class BannerController extends BackendController
             $bannerGroups = $this->bannerGroup->getBannerGroups(true);
             $uploadLimit = settings('banner', 'max_upload_size');
             $imageTypes = $this->getImageTypes();
+
+            if ($this->usesFilament('banner')) {
+                return $this->filamentPage(trans('banner::banner.titles.create_banner'), BannerForm::class);
+            }
 
             return view('banner::backend.banner.create', compact('statusOptions', 'bannerGroups', 'imageTypes', 'uploadLimit', 'languageOptions'));
         } catch (\Throwable $e) {
@@ -186,6 +195,10 @@ class BannerController extends BackendController
             $bannerGroups = $this->bannerGroup->getBannerGroups(true);
             $uploadLimit = settings('banner', 'max_upload_size');
             $imageTypes = $this->getImageTypes();
+
+            if ($this->usesFilament('banner')) {
+                return $this->filamentPage(trans('banner::banner.titles.edit_banner').' "'.$banner->title.'"', BannerForm::class, ['recordId' => $banner->id]);
+            }
 
             return view('banner::backend.banner.edit', compact('banner', 'statusOptions', 'bannerGroups', 'uploadLimit', 'imageTypes', 'languageOptions'));
         } catch (\Throwable $e) {

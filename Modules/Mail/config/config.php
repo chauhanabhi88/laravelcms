@@ -27,4 +27,10 @@ return [
 
     /* Available in every template without being passed. */
     'global_placeholders' => ['base_url', 'app_name', 'media'],
+
+    /*
+    | Show the Filament list and form on the classic admin pages. Set it to false for the classic
+    | ones. Run "php artisan optimize" afterwards.
+    */
+    'use_filament' => true,
 ];

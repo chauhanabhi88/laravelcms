@@ -2,8 +2,6 @@
 
 namespace Modules\User\Models;
 
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -12,7 +10,7 @@ use Laravel\Passport\HasApiTokens;
 use Modules\Role\Models\Role;
 use Modules\User\Emails\CustomResetPasswordMail;
 
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable
 {
     use HasApiTokens, Notifiable, SoftDeletes;
 
@@ -51,7 +49,7 @@ class User extends Authenticatable implements FilamentUser
     ];
 
     // Please Don't remove below Line
-    //AppendFunctionHere
+    // AppendFunctionHere
 
     public function role()
     {
@@ -90,15 +88,6 @@ class User extends Authenticatable implements FilamentUser
         }
 
         return false;
-    }
-
-    /**
-     * Whether this admin may open the Filament panel (Modules/CmsPanel).
-     */
-    public function canAccessPanel(Panel $panel): bool
-    {
-        return $this->status == config('core.enabled')
-            && $this->hasPermission(config('cmspanel.access_permission'));
     }
 
     public function sendPasswordResetNotification($token)

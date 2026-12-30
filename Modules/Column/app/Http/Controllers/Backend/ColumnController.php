@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Modules\Column\Http\Requests\CreateRequest;
 use Modules\Column\Http\Requests\UpdateRequest;
+use Modules\Column\Livewire\ColumnForm;
+use Modules\Column\Livewire\ColumnsTable;
 use Modules\Column\Models\Column;
 use Modules\Column\Models\ColumnsMapping;
 use Modules\Column\Repositories\ColumnRepository;
@@ -40,6 +42,10 @@ class ColumnController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('column')) {
+                return $this->filamentPage(trans('column::column.titles.column'), ColumnsTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('column.cache.name'), $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
@@ -110,6 +116,10 @@ class ColumnController extends BackendController
             $yesNoOptions = $this->column->getYesNoOptions(true);
             $menuOptions = $this->column->getMenuOptions();
 
+            if ($this->usesFilament('column')) {
+                return $this->filamentPage(trans('column::column.titles.create_column'), ColumnForm::class);
+            }
+
             return view('column::backend.create', compact('yesNoOptions', 'menuOptions'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.column.index', updateUrlParams())->with('error', $e->getMessage());
@@ -176,6 +186,10 @@ class ColumnController extends BackendController
             }
             $yesNoOptions = $this->column->getYesNoOptions(true);
             $menuOptions = $this->column->getMenuOptions();
+
+            if ($this->usesFilament('column')) {
+                return $this->filamentPage(trans('column::column.titles.edit_column'), ColumnForm::class, ['recordId' => $column->id]);
+            }
 
             return view('column::backend.edit', compact('column', 'yesNoOptions', 'menuOptions'));
         } catch (\Throwable $e) {

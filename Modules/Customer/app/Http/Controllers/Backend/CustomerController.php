@@ -10,6 +10,9 @@ use Modules\Core\Http\Controllers\BackendController;
 use Modules\Customer\Http\Requests\CreateRequest;
 use Modules\Customer\Http\Requests\CustomerAddressRequest;
 use Modules\Customer\Http\Requests\UpdateRequest;
+use Modules\Customer\Livewire\CustomerAddressesTable;
+use Modules\Customer\Livewire\CustomerForm;
+use Modules\Customer\Livewire\CustomersTable;
 use Modules\Customer\Models\Customer;
 use Modules\Customer\Models\CustomerAddress;
 use Modules\Customer\Repositories\CustomerRepository;
@@ -72,6 +75,10 @@ class CustomerController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('customer')) {
+                return $this->filamentPage(trans('customer::customer.titles.customers'), CustomersTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('customer.cache.name'), $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
@@ -123,6 +130,10 @@ class CustomerController extends BackendController
             $image_extension = $this->getImageTypes();
             $image_max_size = $this->getMaxImageSize();
             $statusOptions = $this->customer->getStatusOptions(true);
+
+            if ($this->usesFilament('customer')) {
+                return $this->filamentPage(trans('customer::customer.titles.create_customer'), CustomerForm::class);
+            }
 
             return view('customer::backend.create', compact('statusOptions', 'image_extension', 'image_max_size'));
         } catch (\Throwable $e) {
@@ -205,6 +216,12 @@ class CustomerController extends BackendController
             $image_extension = $this->getImageTypes();
             $image_max_size = $this->getMaxImageSize();
             $statusOptions = $this->customer->getStatusOptions();
+
+            if ($this->usesFilament('customer')) {
+                return $this->filamentPage(trans('customer::customer.titles.edit_customer').' "'.$customer->first_name.' '.$customer->last_name.'"', CustomerForm::class, ['recordId' => $customer->id], [
+                    CustomerAddressesTable::class => ['customerId' => $customer->id],
+                ]);
+            }
 
             return view('customer::backend.edit', compact('customer', 'statusOptions', 'image_extension', 'image_max_size'));
         } catch (\Throwable $e) {

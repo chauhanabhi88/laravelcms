@@ -3,10 +3,12 @@
 namespace Modules\Core\Http\Controllers;
 
 use File;
+use Illuminate\Contracts\View\View;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Foundations\AssetsManager;
 use Modules\Language\Repositories\LanguageRepository;
+use Nwidart\Modules\Facades\Module;
 
 class BackendController extends Controller
 {
@@ -45,6 +47,27 @@ class BackendController extends Controller
     protected function getAssetManager()
     {
         return $this->_assetManager;
+    }
+
+    /**
+     * Whether the module shows its Filament screens. They need the CmsPanel module, so the
+     * classic views are used without it.
+     */
+    protected function usesFilament(string $module): bool
+    {
+        return config(strtolower($module).'.use_filament') && Module::isEnabled('CmsPanel');
+    }
+
+    /**
+     * A classic admin page around a Filament table or form.
+     *
+     * @param  class-string  $screen  Livewire component of the module
+     * @param  array<string, mixed>  $parameters
+     * @param  array<class-string, array<string, mixed>>  $related  screens below it, with their parameters
+     */
+    protected function filamentPage(string $title, string $screen, array $parameters = [], array $related = []): View
+    {
+        return view('cmspanel::page', compact('title', 'screen', 'parameters', 'related'));
     }
 
     // Get language options from the language repository

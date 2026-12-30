@@ -1,8 +1,16 @@
 <?php
 
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\ParallelTesting;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ViewErrorBag;
 use Modules\Role\Models\Role;
 use Modules\Settings\Models\Settings;
 use Modules\User\Models\User;
@@ -75,6 +83,71 @@ function migrateModules(string ...$extra): void
 
     // Module `files` load once per process, so later applications miss their view composers.
     require base_path('Modules/Core/composers.php');
+
+    // The "web" middleware shares it, but a component under test does not go through it.
+    View::share('errors', new ViewErrorBag);
+}
+
+/**
+ * The languages that migrateAllModules() installs. Forms have a tab for each of them.
+ */
+const SAMPLE_LANGUAGES = ['en' => 'English', 'hi' => 'Hindi'];
+
+/**
+ * Migrate the tables of every module, for tests that go through all admin screens.
+ */
+function migrateAllModules(): void
+{
+    // SQLite cannot drop a foreign key by name. The columns of this one are not used any more.
+    $unsupported = base_path('Modules/User/database/migrations/2021_03_12_130614_update_user_table.php');
+
+    migrateModules(...array_map(
+        fn (string $file): string => substr($file, strlen(base_path()) + 1),
+        array_diff(glob(base_path('Modules/*/database/migrations/*.php')), [$unsupported]),
+    ));
+
+    foreach (SAMPLE_LANGUAGES as $locale => $title) {
+        sampleRow('language', ['title' => $title, 'locale' => $locale, 'is_default' => $locale === 'en' ? 1 : 2]);
+    }
+}
+
+/**
+ * Insert a row with a sample in every column. Give the values that matter for the test.
+ *
+ * @param  array<string, mixed>  $values
+ */
+function sampleRow(string $table, array $values = []): int
+{
+    $row = ['locale' => 'en', 'deleted_at' => null];
+
+    foreach (Schema::getColumns($table) as $column) {
+        $row[$column['name']] = match (true) {
+            array_key_exists($column['name'], $values) => $values[$column['name']],
+            $column['auto_increment'] => null,
+            array_key_exists($column['name'], $row) => $row[$column['name']],
+            in_array($column['type_name'], ['datetime', 'date', 'timestamp'], true) => now()->toDateTimeString(),
+            in_array($column['type_name'], ['varchar', 'text'], true) => 'Sample',
+            default => 1,
+        };
+    }
+
+    return DB::table($table)->insertGetId(array_intersect_key($row, array_flip(Schema::getColumnListing($table))));
+}
+
+/**
+ * Keep uploads in a folder of their own. Storage::fake() is not enough: the repositories delete files
+ * by their path below storage_path().
+ */
+function fakeUploads(): Filesystem
+{
+    $path = base_path('storage/framework/testing/uploads'.ParallelTesting::token());
+    File::deleteDirectory($path);
+
+    app()->useStoragePath($path);
+    config(['core.aws_upload' => config('core.no'), 'filesystems.disks.public.root' => $path.'/app/public']);
+    Storage::forgetDisk('public');
+
+    return Storage::disk('public');
 }
 
 /**
@@ -98,6 +171,21 @@ function actingAsModuleAdmin(array $permissions, string $slug = 'tester'): User
     test()->actingAs($admin);
 
     return $admin;
+}
+
+/**
+ * Sign in an admin who may do everything.
+ */
+function actingAsFullAdmin(string $slug = 'master_admin'): User
+{
+    $permissions = collect(Route::getRoutes()->getRoutes())
+        ->flatMap(fn ($route): array => (array) $route->getAction('middleware'))
+        ->filter(fn (string $middleware): bool => str_starts_with($middleware, 'can:'))
+        ->map(fn (string $middleware): string => substr($middleware, 4))
+        ->unique()
+        ->values();
+
+    return actingAsModuleAdmin($permissions->all(), $slug);
 }
 
 /**

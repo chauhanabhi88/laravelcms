@@ -1,18 +1,13 @@
 <?php
 
-use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Actions\ViewAction;
-use Filament\Tables\Table;
 use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
-use Modules\CmsPanel\Livewire\ModuleForm;
-use Modules\CmsPanel\Livewire\ModuleTable;
-use Modules\Contact\Filament\Resources\Contacts\ContactResource;
 use Modules\Contact\Livewire\ContactForm;
 use Modules\Contact\Livewire\ContactsTable;
 use Modules\Contact\Models\Contact;
@@ -29,31 +24,6 @@ beforeEach(function () {
 });
 
 /**
- * An entity without classic pages: its actions have nothing to link to.
- */
-class PopupContactResource extends ContactResource
-{
-    protected static string $permissionPrefix = 'admin.popup_contact';
-
-    public static function table(Table $table): Table
-    {
-        return parent::table($table)
-            ->headerActions([static::createAction()])
-            ->recordActions([ViewAction::make(), static::editAction()]);
-    }
-}
-
-class PopupContactsTable extends ModuleTable
-{
-    protected static string $resource = PopupContactResource::class;
-}
-
-class PopupContactForm extends ModuleForm
-{
-    protected static string $resource = PopupContactResource::class;
-}
-
-/**
  * @param  array<string, mixed>  $attributes
  */
 function classicPageContact(array $attributes = []): Contact
@@ -61,7 +31,8 @@ function classicPageContact(array $attributes = []): Contact
     return Contact::forceCreate(['name' => 'Jane Doe', 'email' => 'jane@example.com', 'content' => 'Hello', ...$attributes]);
 }
 
-it('leaves the classic contact pages alone until the switch is on', function () {
+it('shows the classic contact pages when the switch is off', function () {
+    config(['contact.use_filament' => false]);
     $contact = classicPageContact();
     actingAsModuleAdmin(['admin.contact.index', 'admin.contact.edit']);
 
@@ -93,7 +64,7 @@ it('shows the filament list and form on the same urls when the switch is on', fu
         ->assertSeeLivewire(ContactForm::class);
 });
 
-it('falls back to the classic pages when the panel module is disabled', function () {
+it('falls back to the classic pages when the CmsPanel module is disabled', function () {
     config(['contact.use_filament' => true]);
     $modules = Mockery::mock(Module::getFacadeRoot());
     $modules->shouldReceive('isEnabled')->with('CmsPanel')->andReturnFalse();
@@ -150,7 +121,7 @@ it('does not let the browser call the internal methods', function (string $metho
     actingAsModuleAdmin(['admin.contact.edit']);
 
     Livewire::test(ContactForm::class, ['recordId' => classicPageContact()->id])->call($method);
-})->with(['saveRecord', 'getRecord', 'finish'])->throws(MethodNotFoundException::class);
+})->with(['submit', 'getRecord', 'leave', 'runClassic'])->throws(MethodNotFoundException::class);
 
 it('shows a missing record as not found', function () {
     actingAsModuleAdmin(['admin.contact.edit']);
@@ -190,6 +161,7 @@ it('deletes from the form and returns to the list', function () {
     actingAsModuleAdmin(['admin.contact.index', 'admin.contact.edit', 'admin.contact.delete']);
 
     Livewire::test(ContactForm::class, ['recordId' => $contact->id])
+        ->assertSeeHtml('x-mousetrap.global.mod-d')
         ->mountAction('delete')
         ->assertMountedActionModalSee('Delete Jane Doe')
         ->callMountedAction()
@@ -199,11 +171,12 @@ it('deletes from the form and returns to the list', function () {
         ->and(session('success'))->toBe(trans('contact::contact.messages.deleted_success'));
 });
 
-it('offers no delete on the form without the permission or for a new record', function () {
-    actingAsModuleAdmin(['admin.contact.edit', 'admin.popup_contact.create', 'admin.popup_contact.delete']);
+it('offers no delete on the form without the permission', function () {
+    actingAsModuleAdmin(['admin.contact.edit']);
 
-    Livewire::test(ContactForm::class, ['recordId' => classicPageContact()->id])->assertActionHidden('delete');
-    Livewire::test(PopupContactForm::class)->assertActionHidden('delete');
+    Livewire::test(ContactForm::class, ['recordId' => classicPageContact()->id])
+        ->assertActionHidden('delete')
+        ->assertDontSeeHtml('x-mousetrap.global.mod-d');
 });
 
 it('validates before saving', function () {
@@ -217,23 +190,6 @@ it('validates before saving', function () {
         ->assertNoRedirect();
 
     expect($contact->fresh()->name)->toBe('Jane Doe');
-});
-
-it('creates a record when no id is given', function () {
-    actingAsModuleAdmin(['admin.popup_contact.create']);
-
-    Livewire::test(PopupContactForm::class)
-        ->fillForm(['name' => '<i>New</i> Person', 'email' => 'new@example.com'])
-        ->call('save')
-        ->assertHasNoFormErrors();
-
-    expect(Contact::sole()->name)->toBe('New Person');
-});
-
-it('needs the create permission for a new record', function () {
-    actingAsModuleAdmin(['admin.popup_contact.edit']);
-
-    Livewire::test(PopupContactForm::class)->assertForbidden();
 });
 
 it('links actions to the classic pages', function () {
@@ -263,28 +219,14 @@ it('deletes one or several records', function () {
     actingAsModuleAdmin(['admin.contact.index', 'admin.contact.delete', 'admin.contact.mass_delete']);
 
     Livewire::test(ContactsTable::class)
-        ->callAction(TestAction::make(DeleteAction::class)->table($first))
+        ->mountAction(TestAction::make(DeleteAction::class)->table($first))
+        ->assertMountedActionModalSee('Delete Jane Doe')
+        ->callMountedAction()
         ->assertNotified()
         ->selectTableRecords([$second->id, $third->id])
         ->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk());
 
     expect(Contact::pluck('id')->all())->toBe([$kept->id]);
-});
-
-it('edits and creates in a popup, through the repository, when there is no classic page', function () {
-    $contact = classicPageContact();
-    actingAsModuleAdmin(['admin.popup_contact.index', 'admin.popup_contact.view', 'admin.popup_contact.edit', 'admin.popup_contact.create']);
-
-    Livewire::test(PopupContactsTable::class)
-        ->mountAction(TestAction::make(ViewAction::class)->table($contact))
-        ->assertMountedActionModalSee('jane@example.com')
-        ->unmountAction()
-        ->callAction(TestAction::make(EditAction::class)->table($contact), ['name' => '<b>John</b> Smith'])
-        ->assertHasNoFormErrors()
-        ->callAction(TestAction::make(CreateAction::class)->table(), ['name' => '<b>New</b> Person', 'email' => 'new@example.com'])
-        ->assertHasNoFormErrors();
-
-    expect(Contact::orderBy('id')->pluck('name')->all())->toBe(['John Smith', 'New Person']);
 });
 
 it('filters like the classic grid', function (array $filter, array $expected) {

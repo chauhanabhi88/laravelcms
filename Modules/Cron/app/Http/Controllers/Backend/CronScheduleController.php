@@ -4,6 +4,7 @@ namespace Modules\Cron\Http\Controllers\Backend;
 
 use Illuminate\Http\Request;
 use Modules\Core\Http\Controllers\BackendController;
+use Modules\Cron\Livewire\CronSchedulesTable;
 use Modules\Cron\Repositories\CronScheduleRepository;
 
 class CronScheduleController extends BackendController
@@ -19,6 +20,10 @@ class CronScheduleController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('cron')) {
+                return $this->filamentPage(trans('cron::cron.titles.crons_schedule'), CronSchedulesTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('cron.cache.entity_corn_schedule'), $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
