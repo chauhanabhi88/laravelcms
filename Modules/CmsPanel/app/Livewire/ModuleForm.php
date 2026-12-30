@@ -294,8 +294,9 @@ abstract class ModuleForm extends ModuleScreen
      * The same fields for every language, in tabs when there is more than one.
      *
      * @param  Closure(string): list<SchemaComponent>  $fields  receives the locale
+     * @param  string  $name  sets apart several groups of language tabs on one form
      */
-    protected function translatable(Closure $fields): SchemaComponent
+    protected function translatable(Closure $fields, string $name = 'languages'): SchemaComponent
     {
         $languages = getLanguageOptions();
 
@@ -305,7 +306,7 @@ abstract class ModuleForm extends ModuleScreen
             return Group::make($fields($locale))->statePath($locale)->columnSpanFull();
         }
 
-        return Tabs::make('languages')
+        return Tabs::make($name)
             ->tabs(collect($languages)
                 ->map(fn (string $language, string $locale): Tab => Tab::make($language)->statePath($locale)->schema($fields($locale)))
                 ->values()

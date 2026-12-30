@@ -45,3 +45,25 @@ it('links to the page on the website', function () {
     Livewire::test(PagesTable::class)
         ->assertActionHasUrl(TestAction::make('preview')->table(Pages::sole()), url('about-us'));
 });
+
+it('edits a page beside its publishing and search listing settings', function () {
+    sampleRow('pages', ['slug' => 'about-us', 'status' => 1]);
+    sampleRow('pages_translation', ['locale' => 'en', 'title' => 'About us', 'meta_title' => 'About']);
+    actingAsFullAdmin();
+
+    Livewire::test(PageForm::class, ['recordId' => 1])
+        ->assertSee([
+            trans('pages::pages.labels.content'),
+            trans('pages::pages.labels.publishing'),
+            trans('pages::pages.labels.search_listing'),
+        ])
+        ->assertSchemaStateSet(['slug' => 'about-us', 'en.title' => 'About us', 'en.meta_title' => 'About'])
+        ->assertActionVisible('viewPage')
+        ->assertActionHasUrl('viewPage', url('about-us'));
+});
+
+it('offers no link to the website before the page exists', function () {
+    actingAsFullAdmin();
+
+    Livewire::test(PageForm::class)->assertActionHidden('viewPage');
+});
