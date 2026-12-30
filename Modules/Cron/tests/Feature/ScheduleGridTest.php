@@ -12,6 +12,8 @@ uses(TestCase::class);
 // The run history only has rows where the scheduler runs, and both screens failed as soon as one existed.
 beforeEach(function () {
     migrateModules('Modules/Cron/database/migrations', 'Modules/Language/database/migrations');
+    // These are about the classic pages, which stay available behind the switch.
+    config(['cron.use_filament' => false]);
     actingAsModuleAdmin(['admin.schedule.index', 'admin.cron.index', 'admin.cron.edit']);
 
     $this->cron = Cron::forceCreate([

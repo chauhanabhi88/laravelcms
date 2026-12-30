@@ -13,6 +13,8 @@ uses(TestCase::class);
 
 beforeEach(function () {
     migrateModules('Modules/Cron/database/migrations', 'Modules/Language/database/migrations');
+    // These are about the classic pages, which stay available behind the switch.
+    config(['cron.use_filament' => false]);
     actingAsModuleAdmin(['admin.cron.index', 'admin.cron.edit']);
 
     $this->cron = Cron::forceCreate([

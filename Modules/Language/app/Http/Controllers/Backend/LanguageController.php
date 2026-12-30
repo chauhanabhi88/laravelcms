@@ -13,6 +13,8 @@ use Modules\Language\Exports\TranslationExport;
 use Modules\Language\Http\Controllers\Backend\Concerns\HandlesTranslationFiles;
 use Modules\Language\Http\Requests\CreateRequest;
 use Modules\Language\Http\Requests\UpdateRequest;
+use Modules\Language\Livewire\LanguageForm;
+use Modules\Language\Livewire\LanguagesTable;
 use Modules\Language\Repositories\LanguageRepository;
 
 class LanguageController extends BackendController
@@ -54,6 +56,10 @@ class LanguageController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('language')) {
+                return $this->filamentPage(trans('language::language.titles.languages'), LanguagesTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('language.name'), $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
@@ -126,6 +132,10 @@ class LanguageController extends BackendController
             $statusOptions = $this->language->getStatusOptions(true);
             $yesNoOptions = $this->language->getYesNoOptions(true);
 
+            if ($this->usesFilament('language')) {
+                return $this->filamentPage(trans('language::language.titles.create_language'), LanguageForm::class);
+            }
+
             return view('language::backend.create', compact('statusOptions', 'yesNoOptions'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.language.index', updateUrlParams())->with('error', $e->getMessage());
@@ -181,6 +191,10 @@ class LanguageController extends BackendController
             }
             $statusOptions = $this->language->getStatusOptions();
             $yesNoOptions = $this->language->getYesNoOptions();
+
+            if ($this->usesFilament('language')) {
+                return $this->filamentPage(trans('language::language.titles.edit_language').' "'.$language->title.'"', LanguageForm::class, ['recordId' => $language->id]);
+            }
 
             return view('language::backend.edit', compact('language', 'statusOptions', 'yesNoOptions'));
         } catch (\Throwable $e) {

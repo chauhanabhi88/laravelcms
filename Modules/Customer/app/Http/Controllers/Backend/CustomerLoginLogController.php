@@ -5,6 +5,7 @@ namespace Modules\Customer\Http\Controllers\Backend;
 use Illuminate\Http\Request;
 use Modules\Core\Handler\Log;
 use Modules\Core\Http\Controllers\BackendController;
+use Modules\Customer\Livewire\CustomerLoginLogsTable;
 use Modules\Customer\Repositories\CustomerLoginLogRepository;
 
 class CustomerLoginLogController extends BackendController
@@ -20,6 +21,9 @@ class CustomerLoginLogController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('customer')) {
+                return $this->filamentPage(trans('customer::customer.titles.customer_login_log'), CustomerLoginLogsTable::class);
+            }
 
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('customer.cache.customer_login_log'), $request->get('per_page'));

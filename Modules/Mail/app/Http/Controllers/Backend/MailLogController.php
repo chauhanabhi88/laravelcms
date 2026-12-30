@@ -5,6 +5,7 @@ namespace Modules\Mail\Http\Controllers\Backend;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Core\Http\Controllers\BackendController;
+use Modules\Mail\Livewire\MailLogsTable;
 use Modules\Mail\Repositories\MailLogRepository;
 
 class MailLogController extends BackendController
@@ -25,6 +26,10 @@ class MailLogController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('mail')) {
+                return $this->filamentPage(trans('mail::mail_log.titles.mail_log'), MailLogsTable::class);
+            }
+
             $perPage = getPerPageForModule('mail_log', $request->get('per_page'));
             $request->merge(['per_page' => $perPage]);
             $collection = $this->mailLogRepo->pagination($request);

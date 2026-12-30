@@ -7,6 +7,8 @@ use Illuminate\Http\Response;
 use Modules\Core\Http\Controllers\BackendController;
 use Modules\Mail\Http\Requests\CreateRequest;
 use Modules\Mail\Http\Requests\UpdateRequest;
+use Modules\Mail\Livewire\MailTemplateForm;
+use Modules\Mail\Livewire\MailTemplatesTable;
 use Modules\Mail\Models\MailTemplate;
 use Modules\Mail\Repositories\MailRepository;
 
@@ -31,6 +33,10 @@ class MailController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('mail')) {
+                return $this->filamentPage(trans('mail::mail.titles.mail'), MailTemplatesTable::class);
+            }
+
             $perPage = getPerPageForModule(config('mail.name'), $request->get('per_page'));
             $request->merge(['per_page' => $perPage]);
             $statusOptions = $this->mail->getStatusOptions(true);
@@ -92,6 +98,10 @@ class MailController extends BackendController
             $this->getAssetManager()->addAsset('modules/pages/js/summernote.min.js');
             $this->getAssetManager()->addAsset('modules/pages/css/summernote.css');
 
+            if ($this->usesFilament('mail')) {
+                return $this->filamentPage(trans('mail::mail.titles.create_mail'), MailTemplateForm::class);
+            }
+
             return view('mail::backend.create', compact('mail'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.dashboard.index', updateUrlParams())->with('error', $e->getMessage());
@@ -143,6 +153,10 @@ class MailController extends BackendController
             $this->getAssetManager()->addAsset('modules/pages/css/summernote.css');
             $mailRespository = $this->mail;
             $statusOptions = $mailRespository->getStatusOptions(true);
+
+            if ($this->usesFilament('mail')) {
+                return $this->filamentPage(trans('mail::mail.titles.edit_mail').' "'.$mail->name.'"', MailTemplateForm::class, ['recordId' => $mail->id]);
+            }
 
             return view('mail::backend.edit', compact('mail', 'mailRespository', 'statusOptions'));
         } catch (\Throwable $e) {

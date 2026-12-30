@@ -1,12 +1,11 @@
 {
     "name": "CmsPanel",
     "alias": "cmspanel",
-    "description": "Filament admin panel that collects the resources of every enabled module",
+    "description": "Filament tables and forms for the pages of the classic admin",
     "keywords": [],
     "priority": 110,
     "providers": [
-        "Modules\\CmsPanel\\Providers\\CmsPanelServiceProvider",
-        "Modules\\CmsPanel\\Providers\\CmsPanelProvider"
+        "Modules\\CmsPanel\\Providers\\CmsPanelServiceProvider"
     ],
     "files": [],
     "cache": false,

@@ -4,99 +4,68 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
-use Modules\CmsPanel\Filament\Resources\Pages\CreateModuleRecord;
-use Modules\Contact\Filament\Resources\Contacts\ContactResource;
-use Modules\Contact\Filament\Resources\Contacts\Pages\EditContact;
-use Modules\Contact\Filament\Resources\Contacts\Pages\ListContacts;
+use Modules\CmsPanel\Support\ClassicRoute;
+use Modules\Contact\Livewire\ContactForm;
+use Modules\Contact\Livewire\ContactsTable;
 use Modules\Contact\Models\Contact;
-use Modules\Role\Models\Role;
-use Modules\User\Models\User;
+use Modules\Menu\Livewire\MenuForm;
+use Modules\Menu\Models\Menu;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
 beforeEach(function () {
-    // Stop before migrating if the suite is ever pointed at a real database.
-    expect(DB::connection()->getDatabaseName())->toBe(':memory:');
-
-    $this->artisan('migrate', ['--force' => true, '--path' => [
-        'Modules/Role/database/migrations/2020_01_20_090630_create_role_table.php',
-        'Modules/User/database/migrations/2020_01_26_093505_create_user_table.php',
-        'Modules/Settings/database/migrations/2020_01_26_093505_create_settings_table.php',
-        'Modules/Contact/database/migrations/2020_05_11_083706_create_contact_table.php',
-    ]]);
+    migrateModules('Modules/Contact/database/migrations/2020_05_11_083706_create_contact_table.php');
 });
-
-/**
- * @param  list<string>  $permissions
- */
-function cmsPanelAdmin(array $permissions, int $status = 1): User
-{
-    $role = Role::create(['name' => 'Tester', 'slug' => 'tester', 'permissions' => json_encode($permissions)]);
-
-    return User::create([
-        'name' => 'Test Admin',
-        'email' => 'admin@example.com',
-        'password' => 'secret',
-        'role_id' => $role->id,
-        'status' => $status,
-    ]);
-}
 
 function cmsPanelContact(string $name = 'Jane Doe'): Contact
 {
     return Contact::create(['name' => $name, 'email' => 'jane@example.com', 'content' => 'Hello']);
 }
 
+it('has no admin panel of its own', function () {
+    $routes = collect(Route::getRoutes()->getRoutesByName())->keys();
+
+    expect($routes->filter(fn (string $name): bool => str_starts_with($name, 'filament.cms')))->toBeEmpty();
+
+    actingAsFullAdmin();
+    $this->get('backend/panel')->assertNotFound();
+});
+
 it('sends guests to the existing backend login', function () {
-    $this->get(route('filament.cms.pages.dashboard'))->assertRedirect(route('backend_login'));
+    $this->get(route('admin.contact.index'))->assertRedirect(route('backend_login'));
 });
-
-it('opens for an enabled admin with the dashboard permission', function () {
-    $this->actingAs(cmsPanelAdmin(['admin.dashboard.index']))
-        ->get(route('filament.cms.pages.dashboard'))
-        ->assertSuccessful()
-        ->assertDontSee(ContactResource::getUrl());
-});
-
-it('stays closed for other admins', function (array $permissions, int $status) {
-    $this->actingAs(cmsPanelAdmin($permissions, $status))
-        ->get(route('filament.cms.pages.dashboard'))
-        ->assertForbidden();
-})->with([
-    'without the dashboard permission' => [['admin.contact.index'], 1],
-    'with a disabled account' => [['admin.dashboard.index'], 2],
-]);
 
 it('guards every contact page with the permission of the classic admin', function (string $page, string $permission) {
-    $url = ContactResource::getUrl($page, $page === 'index' ? [] : ['record' => cmsPanelContact()]);
-    $admin = cmsPanelAdmin(['admin.dashboard.index']);
+    $url = route('admin.contact.'.$page, $page === 'index' ? [] : [cmsPanelContact()->id]);
 
-    $this->actingAs($admin)->get($url)->assertForbidden();
+    actingAsModuleAdmin(['admin.dashboard.index']);
+    $this->get($url)->assertRedirect(route('backend_login'));
 
-    $admin->role->update(['permissions' => json_encode(['admin.dashboard.index', 'admin.contact.index', $permission])]);
-
-    $this->actingAs($admin->fresh())->get($url)->assertSuccessful();
+    actingAsModuleAdmin(['admin.dashboard.index', 'admin.contact.index', $permission], 'editor');
+    $this->get($url)->assertSuccessful();
 })->with([
     ['index', 'admin.contact.index'],
     ['view', 'admin.contact.view'],
     ['edit', 'admin.contact.edit'],
 ]);
 
-it('denies abilities that have no matching permission', function () {
-    $this->actingAs(cmsPanelAdmin(['admin.contact.index', 'admin.contact.forceDelete']));
+it('denies actions that have no matching route or permission', function () {
+    actingAsModuleAdmin(['admin.contact.index', 'admin.contact.forceDelete']);
+    $route = app(ClassicRoute::class);
 
-    expect(ContactResource::canViewAny())->toBeTrue()
-        ->and(ContactResource::can('forceDelete', cmsPanelContact()))->toBeFalse();
+    expect($route->allows('admin.contact.index'))->toBeTrue()
+        ->and($route->allows('admin.contact.edit'))->toBeFalse()
+        ->and($route->allows('admin.contact.forceDelete'))->toBeFalse();
 });
 
 it('hides the actions an admin has no permission for', function () {
     $contact = cmsPanelContact();
-    $this->actingAs(cmsPanelAdmin(['admin.dashboard.index', 'admin.contact.index']));
+    actingAsModuleAdmin(['admin.contact.index']);
 
-    Livewire::test(ListContacts::class)
+    Livewire::test(ContactsTable::class)
         ->assertCanSeeTableRecords([$contact])
         ->assertActionHidden(TestAction::make(EditAction::class)->table($contact))
         ->assertActionHidden(TestAction::make(DeleteAction::class)->table($contact))
@@ -105,11 +74,11 @@ it('hides the actions an admin has no permission for', function () {
 
 it('saves through the module repository, which strips html', function () {
     $contact = cmsPanelContact();
-    $this->actingAs(cmsPanelAdmin(['admin.dashboard.index', 'admin.contact.index', 'admin.contact.edit']));
+    actingAsModuleAdmin(['admin.contact.index', 'admin.contact.edit']);
 
-    Livewire::test(EditContact::class, ['record' => $contact->id])
+    Livewire::test(ContactForm::class, ['recordId' => $contact->id])
         ->fillForm(['name' => '<b>John</b> Smith'])
-        ->call('save')
+        ->call('saveAndContinue')
         ->assertHasNoFormErrors()
         ->assertNotified()
         ->assertSchemaStateSet(['name' => 'John Smith']);
@@ -119,38 +88,30 @@ it('saves through the module repository, which strips html', function () {
 
 it('validates like the classic form', function () {
     $contact = cmsPanelContact();
-    $this->actingAs(cmsPanelAdmin(['admin.dashboard.index', 'admin.contact.index', 'admin.contact.edit']));
+    actingAsModuleAdmin(['admin.contact.index', 'admin.contact.edit']);
 
-    Livewire::test(EditContact::class, ['record' => $contact->id])
+    Livewire::test(ContactForm::class, ['recordId' => $contact->id])
         ->fillForm(['name' => '', 'email' => 'nope', 'contact_number' => str_repeat('1', 21)])
         ->call('save')
         ->assertHasFormErrors(['name' => 'required', 'email' => 'email', 'contact_number' => 'max']);
 });
 
 it('creates through the module repository, which strips html', function () {
-    $page = new class extends CreateModuleRecord
-    {
-        protected static string $resource = ContactResource::class;
+    actingAsFullAdmin();
 
-        /**
-         * @param  array<string, mixed>  $data
-         */
-        public function store(array $data): Contact
-        {
-            return $this->handleRecordCreation($data);
-        }
-    };
+    Livewire::test(MenuForm::class)
+        ->fillForm(['label' => '<i>Ann</i>', 'dropdown_link' => 'admin.role.index'])
+        ->call('save')
+        ->assertHasNoErrors();
 
-    expect($page->store(['name' => '<i>Ann</i>', 'email' => 'ann@example.com'])->fresh()->name)->toBe('Ann');
+    expect(Menu::sole()->label)->toBe('Ann');
 });
 
 it('deletes one or many contacts', function () {
     [$first, $second, $third] = [cmsPanelContact('A'), cmsPanelContact('B'), cmsPanelContact('C')];
-    $this->actingAs(cmsPanelAdmin([
-        'admin.dashboard.index', 'admin.contact.index', 'admin.contact.delete', 'admin.contact.mass_delete',
-    ]));
+    actingAsModuleAdmin(['admin.contact.index', 'admin.contact.delete', 'admin.contact.mass_delete']);
 
-    Livewire::test(ListContacts::class)
+    Livewire::test(ContactsTable::class)
         ->callAction(TestAction::make(DeleteAction::class)->table($first))
         ->selectTableRecords([$second->id])
         ->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk());

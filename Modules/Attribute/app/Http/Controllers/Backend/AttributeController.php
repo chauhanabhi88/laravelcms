@@ -5,6 +5,8 @@ namespace Modules\Attribute\Http\Controllers\Backend;
 use Illuminate\Http\Request;
 use Modules\Attribute\Http\Requests\CreateRequest;
 use Modules\Attribute\Http\Requests\UpdateRequest;
+use Modules\Attribute\Livewire\AttributeForm;
+use Modules\Attribute\Livewire\AttributesTable;
 use Modules\Attribute\Models\Attribute;
 use Modules\Attribute\Repositories\AttributeOptionRepository;
 use Modules\Attribute\Repositories\AttributeRepository;
@@ -43,6 +45,10 @@ class AttributeController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('attribute')) {
+                return $this->filamentPage(trans('attribute::attribute.titles.attributes'), AttributesTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule('attribute', $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
@@ -109,6 +115,10 @@ class AttributeController extends BackendController
             $inputTypeOptions = $this->attribute->getInputTypeOptions(true);
             $uploadLimit = settings('attribute', 'max_upload_size');
             $imageTypes = $this->getImageTypes();
+
+            if ($this->usesFilament('attribute')) {
+                return $this->filamentPage(trans('attribute::attribute.titles.create_attribute'), AttributeForm::class);
+            }
 
             return view('attribute::backend.create', compact('inputTypeOptions', 'yesNoOptions', 'languageOptions', 'imageTypes', 'uploadLimit'));
         } catch (\Throwable $e) {
@@ -192,6 +202,10 @@ class AttributeController extends BackendController
             }
             $yesNoOptions = $this->attribute->getYesNoOptions(true);
             $inputTypeOptions = $this->attribute->getInputTypeOptions(true);
+
+            if ($this->usesFilament('attribute')) {
+                return $this->filamentPage(trans('attribute::attribute.titles.edit_attribute').' "'.$attribute->name.'"', AttributeForm::class, ['recordId' => $attribute->id]);
+            }
 
             return view('attribute::backend.edit', compact('inputTypeOptions', 'yesNoOptions', 'attribute', 'attributeOption', 'optionableInput', 'languageOptions'));
         } catch (\Throwable $e) {

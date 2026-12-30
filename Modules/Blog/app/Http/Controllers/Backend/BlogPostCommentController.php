@@ -4,6 +4,8 @@ namespace Modules\Blog\Http\Controllers\Backend;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\Blog\Livewire\BlogPostCommentForm;
+use Modules\Blog\Livewire\BlogPostCommentsTable;
 use Modules\Blog\Repositories\BlogPostCommentRepository;
 use Modules\Blog\Repositories\BlogPostRepository;
 use Modules\Core\Http\Controllers\BackendController;
@@ -29,6 +31,10 @@ class BlogPostCommentController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('blog')) {
+                return $this->filamentPage(trans('blog::blog_post_comment.titles.blog_post_comment'), BlogPostCommentsTable::class);
+            }
+
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule(config('blog.cache.blog_post_comment_name'), $request->get('per_page'));
                 $request->merge(['per_page' => $perPage]);
@@ -91,6 +97,10 @@ class BlogPostCommentController extends BackendController
             $statusOptions = $this->blog_post_commentRepo->getCommentStatusOption();
 
             // dd($statusOptions[$comment->status]);
+            if ($this->usesFilament('blog')) {
+                return $this->filamentPage(trans('blog::blog_post_comment.titles.edit_blog_post'), BlogPostCommentForm::class, ['recordId' => $comment->id]);
+            }
+
             return view('blog::backend.blog_post_comment.edit', compact('statusOptions', 'comment', 'customerName', 'postTitle'));
 
         } catch (\Throwable $e) {

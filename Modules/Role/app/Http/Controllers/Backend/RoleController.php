@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Core\Http\Controllers\BackendController;
 use Modules\Role\Http\Requests\UpsertRequest;
+use Modules\Role\Livewire\RoleForm;
+use Modules\Role\Livewire\RolesTable;
 use Modules\Role\Repositories\RoleRepository;
 
 class RoleController extends BackendController
@@ -30,6 +32,9 @@ class RoleController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('role')) {
+                return $this->filamentPage(trans('role::role.titles.roles'), RolesTable::class);
+            }
 
             if (function_exists('getPerPageForModule')) {
                 $perPage = getPerPageForModule('role', $request->get('per_page'));
@@ -95,6 +100,10 @@ class RoleController extends BackendController
 
             $permissions = $this->role->getModulePermissions();
 
+            if ($this->usesFilament('role')) {
+                return $this->filamentPage(trans('role::role.titles.create_role'), RoleForm::class);
+            }
+
             return view('role::backend.create', compact('permissions'));
         } catch (\Throwable $e) {
             return redirect()->route('admin.dashboard.index', updateUrlParams())->with('error', $e->getMessage());
@@ -144,6 +153,10 @@ class RoleController extends BackendController
                 throw new \Exception(trans('role::role.messages.data_invalid'));
             }
             $permissions = $this->role->getModulePermissions();
+
+            if ($this->usesFilament('role')) {
+                return $this->filamentPage(trans('role::role.titles.edit_role').' "'.$role->name.'"', RoleForm::class, ['recordId' => $role->id]);
+            }
 
             return view('role::backend.edit', compact('role', 'permissions'));
         } catch (\Throwable $e) {

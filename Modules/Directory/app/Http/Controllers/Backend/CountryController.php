@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Validator;
 use Modules\Core\Http\Controllers\BackendController;
 use Modules\Directory\Http\Requests\CountryImportRequest;
 use Modules\Directory\Http\Requests\CreateRequest;
+use Modules\Directory\Livewire\CountriesForm;
 use Modules\Directory\Models\DirectoryCountry;
 use Modules\Directory\Models\DirectoryCountryTranslation;
 use Modules\Directory\Repositories\DirectoryCountryCityRepository;
@@ -46,6 +47,10 @@ class CountryController extends BackendController
     public function index(Request $request)
     {
         try {
+            if ($this->usesFilament('directory')) {
+                return $this->filamentPage(trans('directory::country.titles.country'), CountriesForm::class);
+            }
+
             $this->_assetManager->addAsset('modules/theme/backend/select2/css/select2.min.css');
             $this->_assetManager->addAsset('modules/theme/backend/select2-bootstrap4-theme/select2-bootstrap4.min.css');
             $this->_assetManager->addAsset('modules/theme/backend/select2/js/select2.full.min.js');
