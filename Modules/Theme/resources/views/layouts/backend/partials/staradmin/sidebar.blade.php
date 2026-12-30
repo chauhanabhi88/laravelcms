@@ -48,7 +48,12 @@ $menu = app(MenuRepository::class)->getMenu();
   if ($('.ps-enabled').length) {
     const psEnabled = new PerfectScrollbar('.ps-enabled');
   }
+  // Below 992px the sidebar sits off screen until the navbar button opens it.
+  $('[data-toggle="offcanvas"]').on('click', function() {
+    $('.sidebar').toggleClass('active');
+  });
   $('.main-panel').click(function(e) {
+    $('.sidebar').removeClass('active');
     $(".sidebar .sidebar-inner > .nav > .nav-item").attr('toggle-status');
 
     $(".sidebar .sidebar-inner > .nav > .nav-item").find(".submenu").removeClass("open");
