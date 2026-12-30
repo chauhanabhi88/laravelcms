@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Modules\User\Http\Requests\LoginRequest;
@@ -31,11 +32,21 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if ($user && empty($user->role_id)) {
+        // Check the password first: an unknown address and a wrong password get the same answer,
+        // and only the account's owner learns that it is disabled or has no role.
+        if (! $user || ! Hash::check((string) $request->password, (string) $user->password)) {
+            $this->recordFailedAttempt($request);
+
+            throw ValidationException::withMessages([
+                $this->username() => [$this->messageWithAttemptsRemaining($request, 'user::user.messages.wrong_credentials')],
+            ]);
+        }
+
+        if (empty($user->role_id)) {
             $this->recordFailedAttempt($request);
             throw ValidationException::withMessages([$this->username() => $this->messageWithAttemptsRemaining($request, 'user::user.messages.user_not_any_role')]);
         }
-        if ($user && $user->status == config('core.disabled')) {
+        if ($user->status == config('core.disabled')) {
             $this->recordFailedAttempt($request);
             throw ValidationException::withMessages([$this->username() => $this->messageWithAttemptsRemaining($request, 'user::user.messages.user_disabled')]);
         }

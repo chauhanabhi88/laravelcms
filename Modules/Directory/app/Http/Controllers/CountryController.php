@@ -49,7 +49,7 @@ class CountryController extends Controller
 
             return response()->json([
                 'type' => 'error',
-                'message' => $e->getMessage(),
+                'message' => userFacingErrorMessage($e),
             ]);
         }
 

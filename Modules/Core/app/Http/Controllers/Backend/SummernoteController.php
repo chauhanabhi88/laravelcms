@@ -3,8 +3,10 @@
 namespace Modules\Core\Http\Controllers\Backend;
 
 use Illuminate\Http\Request;
-use Modules\Language\Repositories\LanguageRepository;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Modules\Core\Http\Controllers\BackendController;
+use Modules\Language\Repositories\LanguageRepository;
 
 class SummernoteController extends BackendController
 {
@@ -13,29 +15,46 @@ class SummernoteController extends BackendController
         $this->languageRepository = app(LanguageRepository::class);
     }
 
-    public function imageUpload(Request $request) {
+    public function imageUpload(Request $request)
+    {
         try {
+            // The file lands in the public storage folder, so only real images are accepted:
+            // `image` checks the file's content, `mimes` its extension. SVG is left out because it can carry script.
+            $validator = Validator::make($request->all(), [
+                'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,gif,webp,bmp', 'max:10240'],
+            ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'type' => 'error',
+                    'message' => $validator->errors()->first('image'),
+                ], 422);
+            }
+
             if ($request->file('image')) {
-                $imageUploadParams = array(
+                $imageUploadParams = [
                     'module_name' => \Config::get('core.summernote_temp_folder_name'),
                     'dbfield' => 'image',
-                );
+                ];
                 $uploadData = $this->languageRepository->setUploadParams($imageUploadParams)->uploadFile($request);
-                $imagePath = '/storage/' . \Config::get('core.summernote_temp_folder_name') . '/' . $uploadData['image'];
+                $imagePath = '/storage/'.\Config::get('core.summernote_temp_folder_name').'/'.$uploadData['image'];
+
                 return response()->json([
                     'type' => 'sucess',
-                    'imagePath' => $imagePath
+                    'imagePath' => $imagePath,
                 ]);
             }
+
             return response()->json([
                 'type' => 'error',
-                'message' => 'image is not upload.'
+                'message' => 'image is not upload.',
             ]);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
+            Log::error($e);
+
             return response()->json([
                 'type' => 'error',
-                'message' => $e->getMessage()
-            ]);
+                'message' => trans('core::core.messages.unexpected_error'),
+            ], 500);
         }
     }
 }

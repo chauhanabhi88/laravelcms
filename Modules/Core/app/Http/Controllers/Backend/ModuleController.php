@@ -278,8 +278,7 @@ class ModuleController extends BackendController
                         if (! Schema::hasTable($params['foreignTable'][$addFieldKey])) {
                             throw new \Exception(trans('core::core.messages.table_not_found'));
                         }
-                        $result = \DB::select(\DB::raw('SHOW KEYS FROM `'.$params['foreignTable'][$addFieldKey].'` WHERE Key_name = \'PRIMARY\''));
-                        $primaryKey = $result[0]->Column_name;
+                        $primaryKey = $this->primaryKeyOf($params['foreignTable'][$addFieldKey]);
                         $onDelete = (isset($params['foreignTableDelete'][$addFieldKey]) ? ':onDelete("'.$params['foreignTableDelete'][$addFieldKey].'")' : '');
                         $onUpdate = (isset($params['foreignTableUpdate'][$addFieldKey]) ? ':onUpdate("'.$params['foreignTableUpdate'][$addFieldKey].'")' : '');
                         $data = '&foreign&'.$addFieldValue.':foreign("'.$addFieldValue.'"):references("'.$primaryKey.'"):on("'.$params['foreignTable'][$addFieldKey].'")'.$onDelete.$onUpdate;
@@ -432,8 +431,7 @@ class ModuleController extends BackendController
                                 if (! Schema::hasTable($params['foreignTable'][$addFieldKey])) {
                                     throw new \Exception(trans('core::core.messages.table_not_found'));
                                 }
-                                $result = \DB::select(\DB::raw('SHOW KEYS FROM `'.$params['foreignTable'][$addFieldKey].'` WHERE Key_name = \'PRIMARY\''));
-                                $primaryKey = $result[0]->Column_name;
+                                $primaryKey = $this->primaryKeyOf($params['foreignTable'][$addFieldKey]);
                                 $onDelete = (isset($params['foreignTableDelete'][$addFieldKey]) ? ':onDelete("'.$params['foreignTableDelete'][$addFieldKey].'")' : '');
                                 $onUpdate = (isset($params['foreignTableUpdate'][$addFieldKey]) ? ':onUpdate("'.$params['foreignTableUpdate'][$addFieldKey].'")' : '');
                                 $data = '&foreign&'.$addFieldValue.':foreign("'.$addFieldValue.'"):references("'.$primaryKey.'"):on("'.$params['foreignTable'][$addFieldKey].'")'.$onDelete.$onUpdate;
@@ -458,8 +456,7 @@ class ModuleController extends BackendController
                         if (! Schema::hasTable($params['foreignTable'][$addFieldKey])) {
                             throw new \Exception(trans('core::core.messages.table_not_found'));
                         }
-                        $result = \DB::select(\DB::raw('SHOW KEYS FROM `'.$params['foreignTable'][$addFieldKey].'` WHERE Key_name = \'PRIMARY\''));
-                        $primaryKey = $result[0]->Column_name;
+                        $primaryKey = $this->primaryKeyOf($params['foreignTable'][$addFieldKey]);
                         $onDelete = (isset($params['foreignTableDelete'][$addFieldKey]) ? ':onDelete("'.$params['foreignTableDelete'][$addFieldKey].'")' : '');
                         $onUpdate = (isset($params['foreignTableUpdate'][$addFieldKey]) ? ':onUpdate("'.$params['foreignTableUpdate'][$addFieldKey].'")' : '');
                         $data = '&foreign&'.$addFieldValue.':foreign("'.$addFieldValue.'"):references("'.$primaryKey.'"):on("'.$params['foreignTable'][$addFieldKey].'")'.$onDelete.$onUpdate;
@@ -730,5 +727,20 @@ class ModuleController extends BackendController
         } catch (\Throwable $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * The primary key column of a table the builder links to. Read through the schema builder, so
+     * no table name is put into SQL text.
+     */
+    private function primaryKeyOf(string $table): string
+    {
+        $primary = collect(Schema::getIndexes($table))->firstWhere('primary', true);
+
+        if (! $primary) {
+            throw new \Exception(trans('core::core.messages.table_not_found'));
+        }
+
+        return $primary['columns'][0];
     }
 }

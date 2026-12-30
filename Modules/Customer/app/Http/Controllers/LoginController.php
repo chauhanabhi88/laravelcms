@@ -6,7 +6,6 @@ use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Core\Handler\Log;
@@ -51,18 +50,19 @@ class LoginController extends FrontendController
                 ]));
             }
 
-            $customer = Customer::where($this->username(), $identifier)->first();
-
-            /* a soft-deleted customer keeps the address reserved */
-            if (! $customer && Customer::onlyTrashed()->where($this->username(), $identifier)->exists()) {
-                return $this->backToLogin(trans('customer::customer.messages.soft_delete_email_msg'));
-            }
+            $customer = Customer::where($this->username(), $identifier)->first()
+                ?? Customer::onlyTrashed()->where($this->username(), $identifier)->latest('id')->first();
 
             /* unknown account and wrong password give the same message, so nothing is disclosed */
-            if (! $customer || ! Hash::check((string) $request->password, (string) $customer->password)) {
+            if (! $customer || ! $customer->passwordMatches((string) $request->password)) {
                 RateLimiter::hit($throttleKey, $this->decayMinutes * 60);
 
                 return $this->backToLogin(trans('customer::customer.messages.wrong_credentials'));
+            }
+
+            /* only the owner of a soft-deleted account learns that it is waiting to be restored */
+            if ($customer->trashed()) {
+                return $this->backToLogin(trans('customer::customer.messages.soft_delete_email_msg'));
             }
 
             if ((int) $customer->status !== (int) config('core.enabled')) {
@@ -84,7 +84,7 @@ class LoginController extends FrontendController
         } catch (\Throwable $e) {
             $this->log->generateLog('error', 'LoginController_postLogin: '.$e->getMessage(), ['error' => $e->getTraceAsString()], \config('customer.customer_general_front'));
 
-            return $this->backToLogin($e->getMessage());
+            return $this->backToLogin(userFacingErrorMessage($e));
         }
     }
 

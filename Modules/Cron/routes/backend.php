@@ -33,7 +33,7 @@ Route::prefix('cron')->group(function () {
     Route::post('/', [
         'as' => 'admin.cron.store',
         'uses' => 'CronController@store',
-        'middleware' => 'can:admin.cron.create',
+        'middleware' => ['can:admin.cron.create', 'code.generation'],
     ]);
 
     Route::get('/edit/{id}', [
@@ -51,7 +51,7 @@ Route::prefix('cron')->group(function () {
     Route::delete('/delete/{id}', [
         'as' => 'admin.cron.delete',
         'uses' => 'CronController@delete',
-        'middleware' => 'can:admin.cron.delete',
+        'middleware' => ['can:admin.cron.delete', 'code.generation'],
     ]);
 
     Route::delete('/massDelete', [

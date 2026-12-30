@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\URL;
 use Modules\Customer\Emails\ResetPasswordMail;
 use Modules\Customer\Models\Customer;
 use Modules\Customer\Models\CustomerLoginLog;
@@ -93,6 +94,25 @@ it('keeps a new account closed until its email is verified when verification is 
     expect((int) $customer->fresh()->status)->toBe(1)->and($customer->fresh()->email_verified_at)->not->toBeNull();
 });
 
+it('refuses a verification link that is unsigned, changed or expired', function (Closure $link) {
+    $customer = customerAccount(['status' => 2, 'email_verified_at' => null]);
+
+    $this->get($link($customer))
+        ->assertRedirect(route('customer.login'))
+        ->assertSessionHas('warning', trans('customer::customer.messages.email_verification_fail'));
+
+    expect((int) $customer->fresh()->status)->toBe(2)->and($customer->fresh()->email_verified_at)->toBeNull();
+})->with([
+    'unsigned' => fn (Customer $customer) => route('customer.email.verification', updateUrlParams(['type' => config('core.route_type'), $customer->id])),
+    'the old encrypted id' => fn (Customer $customer) => route('customer.email.verification', updateUrlParams(['type' => config('core.route_type'), encrypt_It($customer->id)])),
+    'signed for another account' => fn (Customer $customer) => str_replace(
+        '/verify/'.($customer->id + 1).'?',
+        '/verify/'.$customer->id.'?',
+        URL::temporarySignedRoute('customer.email.verification', now()->addHour(), updateUrlParams(['type' => config('core.route_type'), $customer->id + 1])),
+    ),
+    'expired' => fn (Customer $customer) => URL::temporarySignedRoute('customer.email.verification', now()->subMinute(), updateUrlParams(['type' => config('core.route_type'), $customer->id])),
+]);
+
 it('rejects bad registrations', function (array $input, string $field) {
     customerAccount(['email' => 'taken@example.com']);
 
@@ -121,6 +141,26 @@ it('logs a customer in and out and records both', function () {
     $this->assertGuest('customer');
 
     expect(CustomerLoginLog::orderBy('id')->pluck('customer_id')->all())->toEqual([$customer->id, $customer->id]);
+});
+
+it('tells only the owner of a deleted account that it is waiting to be restored', function () {
+    customerAccount()->delete();
+
+    $this->post(route('customer.loginpost'), ['email' => 'asha@example.com', 'password' => 'Wrong1!pass'])
+        ->assertSessionHas('error', trans('customer::customer.messages.wrong_credentials'));
+    $this->post(route('customer.loginpost'), ['email' => 'asha@example.com', 'password' => CUSTOMER_PASSWORD])
+        ->assertSessionHas('error', trans('customer::customer.messages.soft_delete_email_msg'));
+
+    $this->assertGuest('customer');
+});
+
+it('logs in an account made by the old API sign-up and moves it to the plain password hash', function () {
+    $customer = customerAccount(['password' => Hash::make(encryptPassword(CUSTOMER_PASSWORD))]);
+
+    $this->post(route('customer.loginpost'), ['email' => $customer->email, 'password' => CUSTOMER_PASSWORD]);
+
+    $this->assertAuthenticatedAs($customer, 'customer');
+    expect(Hash::check(CUSTOMER_PASSWORD, $customer->fresh()->password))->toBeTrue();
 });
 
 it('gives the same answer for an unknown address and a wrong password', function () {

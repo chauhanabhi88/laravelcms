@@ -45,7 +45,9 @@ class RegisterController extends FrontendController
     public function emailVerification(Request $request)
     {
         try {
-            $id = decrypt_It((string) $request->route('id'));
+            // The link is signed and expires (see CustomerEmailVerifyMail), so a changed, forged or old
+            // link is refused like an unknown account. Logging in sends a fresh link.
+            $id = $request->hasValidSignature() ? (int) $request->route('id') : 0;
             $customer = $id ? $this->customer->find($id) : null;
 
             if (! $customer) {
@@ -65,7 +67,7 @@ class RegisterController extends FrontendController
         } catch (\Throwable $e) {
             $this->log->generateLog('error', 'RegisterController_emailVerification: '.$e->getMessage(), ['error' => $e->getTraceAsString()], \config('customer.customer_general_front'));
 
-            return $this->toLogin('error', $e->getMessage());
+            return $this->toLogin('error', userFacingErrorMessage($e));
         }
     }
 
@@ -102,7 +104,7 @@ class RegisterController extends FrontendController
         } catch (\Throwable $e) {
             $this->log->generateLog('error', 'RegisterController_postRegister: '.$e->getMessage(), ['error' => $e->getTraceAsString()], \config('customer.customer_general_front'));
 
-            return redirect()->route('customer.signup', updateUrlParams(['type' => config('core.route_type')]))->with('error', $e->getMessage());
+            return redirect()->route('customer.signup', updateUrlParams(['type' => config('core.route_type')]))->with('error', userFacingErrorMessage($e));
         }
     }
 

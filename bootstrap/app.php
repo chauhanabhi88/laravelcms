@@ -21,6 +21,11 @@ return Application::configure(basePath: dirname(__DIR__))
             SubstituteBindings::class,
         ]);
 
+        // Reject requests whose Host header is not APP_URL's host (or a subdomain of it). Absolute
+        // URLs, such as password-reset links, are built from that header. Laravel skips this check
+        // in the local environment and in tests.
+        $middleware->trustHosts();
+
         // The framework default is route('login'), which this app does not define. The
         // AuthenticationException handler below picks the real login page per guard.
         $middleware->redirectGuestsTo(fn () => route('backend_login', updateUrlParams()));

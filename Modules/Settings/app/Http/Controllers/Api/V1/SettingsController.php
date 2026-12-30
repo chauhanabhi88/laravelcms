@@ -102,7 +102,7 @@ class SettingsController extends BackendController
         } catch (\Throwable $e) {
             return response()->json([
                 'type' => 'error',
-                'message' => $e->getMessage(),
+                'message' => userFacingErrorMessage($e),
             ]);
         }
     }
@@ -172,7 +172,7 @@ class SettingsController extends BackendController
 
             return redirect()->route('admin.settings.index', updateUrlParams())->withInput(['tab' => '#'.$redirectTab.'-tab', 'tabpanel' => $redirectTab, 'firstModuleSettingOn' => $firstModuleSettingOn])->with('success', trans('settings::settings.messages.updated_success'));
         } catch (\Throwable $e) {
-            return redirect()->route('admin.settings.index', updateUrlParams())->withInput(['tab' => '#'.$redirectTab.'-tab'])->with('error', $e->getMessage());
+            return redirect()->route('admin.settings.index', updateUrlParams())->withInput(['tab' => '#'.$redirectTab.'-tab'])->with('error', userFacingErrorMessage($e));
         }
     }
 }

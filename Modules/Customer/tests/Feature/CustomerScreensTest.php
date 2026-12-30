@@ -132,6 +132,24 @@ it('needs the permission to change addresses', function () {
         ->assertActionHidden(TestAction::make('editAddress')->table($address));
 });
 
+it('needs the address permissions to read or delete an address', function () {
+    $address = CustomerAddress::find(sampleRow('customer_address', ['customer_id' => sampleCustomer()->id, 'is_default_address' => config('customer.is_default_address.no')]));
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+    actingAsModuleAdmin(['admin.customer.index', 'admin.customer.edit']);
+
+    $this->get(route('admin.address.get_address', updateUrlParams()).'?id='.$address->id, $ajax)->assertForbidden();
+    $this->delete(route('admin.address.delete', updateUrlParams([$address->id])), [], $ajax)->assertForbidden();
+    expect(CustomerAddress::find($address->id))->not->toBeNull();
+
+    actingAsModuleAdmin(['admin.address.get_address', 'admin.address.delete'], 'address_admin');
+
+    $this->get(route('admin.address.get_address', updateUrlParams()).'?id='.$address->id, $ajax)
+        ->assertOk()
+        ->assertJsonPath('data.id', $address->id);
+    $this->delete(route('admin.address.delete', updateUrlParams([$address->id])))->assertRedirect();
+    expect(CustomerAddress::find($address->id))->toBeNull();
+});
+
 it('shows whether the email address is verified', function () {
     moduleSettings('core', ['email_verification' => config('core.yes')]);
     sampleCustomer(['email_verified_at' => null]);

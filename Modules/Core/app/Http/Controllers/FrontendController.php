@@ -11,6 +11,7 @@ use Modules\Language\Repositories\LanguageRepository;
 class FrontendController extends Controller
 {
     protected $_authUser;
+
     protected $_assetManager;
 
     public function __construct()
@@ -19,10 +20,12 @@ class FrontendController extends Controller
         $this->_assetManager = app(AssetsManager::class);
     }
 
-    public function getAuthUser() {
-        if(!$this->_authUser) {
+    public function getAuthUser()
+    {
+        if (! $this->_authUser) {
             $this->_authUser = Auth::user();
         }
+
         return $this->_authUser;
     }
 
@@ -39,19 +42,20 @@ class FrontendController extends Controller
 
     /* Set Currency in Session */
     public function setCurrency(Request $request)
-    { 
+    {
         try {
             $params = $request->all();
             $request->session()->put('currency_code', $params['currency_code']);
+
             return response()->json([
                 'type' => 'success',
             ]);
         } catch (Exception $e) {
             return response()->json([
                 'type' => 'error',
-                'message' => $e->getMessage()
+                'message' => userFacingErrorMessage($e),
             ]);
         }
-           
+
     }
 }
