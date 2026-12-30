@@ -68,10 +68,15 @@ return [
     | The previous default (bf-cbc) is no longer shipped by OpenSSL 3, where it
     | made every encrypted id come back as an empty string.
     */
+    /*
+    | The key and iv are secrets: set CORE_ENCRYPT_PASSWORD and CORE_ENCRYPT_IV in .env. Without
+    | them, both are derived from APP_KEY, so no install ever falls back to a value in the code.
+    | Changing them only breaks restore and profile forms that are open at that moment.
+    */
     'encrypt' => [
-        'password' => env('CORE_ENCRYPT_PASSWORD', 'sc3R7469'),
-        'method' => env('CORE_ENCRYPT_METHOD', 'aes-128-cbc'),
-        'iv' => env('CORE_ENCRYPT_IV', '9572483695724836'),
+        'password' => env('CORE_ENCRYPT_PASSWORD') ?: substr(hash_hmac('sha256', 'core.encrypt.password', (string) env('APP_KEY')), 0, 32),
+        'method' => env('CORE_ENCRYPT_METHOD', 'aes-256-cbc'),
+        'iv' => env('CORE_ENCRYPT_IV') ?: substr(hash_hmac('sha256', 'core.encrypt.iv', (string) env('APP_KEY')), 0, 16),
         'datepicker_format' => 'dd-mm-yy',
         'php_datepicker_format' => 'd-m-Y',
     ],
